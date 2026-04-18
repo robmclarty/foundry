@@ -1,0 +1,11 @@
+{
+  "name": "@tools/visual",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Opt-in visual and accessibility linting presets. Consumed by the add-visual-linting skill, which copies files from presets/ into a target app and installs the concrete devDeps there. Nothing here runs during pnpm check.",
+  "files": [
+    "presets",
+    "README.md"
+  ]
+}

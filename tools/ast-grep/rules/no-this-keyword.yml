@@ -1,0 +1,31 @@
+id: no-this-keyword
+language: TypeScript
+severity: error
+message: "Don't use `this`. Pass state explicitly: `const increment = (c: counter): counter => ({ count: c.count + 1 })`. See docs/conventions.md#functional-and-procedural-no-classes."
+note: |
+  Together with no-class-declaration, this enforces the functional style.
+  If you're writing `this.foo`, you want a closure or a record passed in.
+
+  Allowed: `this` inside TypeScript type positions (e.g. `this: void` parameter
+  types, polymorphic `this` returns in type definitions). This rule catches
+  runtime uses only.
+
+rule:
+  kind: this
+  not:
+    inside:
+      any:
+        - kind: type_annotation
+        - kind: this_type
+        - kind: predefined_type
+      stopBy: end
+
+files:
+  - "apps/**/*.ts"
+  - "packages/**/*.ts"
+  - "tools/**/*.ts"
+
+ignores:
+  - "**/*.d.ts"
+  - "**/dist/**"
+  - "**/node_modules/**"

@@ -1,0 +1,27 @@
+tools = ["claude-code"]
+
+[rules]
+# Don't complain about lack of frontmatter in CLAUDE.md — it's not required
+# and we intentionally keep it plain markdown.
+CC-META-001 = "off"
+
+[files]
+# Scan these paths; everything else is ignored.
+include = [
+  "CLAUDE.md",
+  "AGENTS.md",
+  ".claude/**/*.md",
+  ".claude/**/*.json",
+  "apps/*/CLAUDE.md",
+  "packages/*/CLAUDE.md",
+  "examples/*/CLAUDE.md",
+  "apps/*/AGENTS.md",
+  "packages/*/AGENTS.md",
+  "examples/*/AGENTS.md",
+]
+
+exclude = [
+  "**/node_modules/**",
+  "**/dist/**",
+  "templates/**",
+]

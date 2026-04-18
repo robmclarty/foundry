@@ -1,0 +1,62 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "tools/check/check.ts",
+        "tools/scaffold/*.ts"
+      ],
+      "ignoreDependencies": [
+        "agnix",
+        "@ast-grep/cli",
+        "fallow"
+      ]
+    },
+    "apps/*": {
+      "entry": ["src/index.ts", "src/main.ts", "src/server.ts"],
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["@repo/config"]
+    },
+    "packages/*": {
+      "entry": ["src/index.ts"],
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["@repo/config"]
+    },
+    "examples/*": {
+      "entry": ["src/index.ts", "src/main.ts"],
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["@repo/config"]
+    },
+    "packages/config": {
+      "entry": [
+        "tsconfig/*.json",
+        "vitest/*.ts",
+        "oxlint/*.json",
+        "knip/*.json"
+      ]
+    },
+    "tools/*": {
+      "entry": ["**/*.ts"],
+      "project": ["**/*.ts"]
+    }
+  },
+  "ignore": [
+    "**/dist/**",
+    "**/*.d.ts",
+    "templates/**",
+    "tools/visual/presets/**"
+  ],
+  "rules": {
+    "files": "error",
+    "dependencies": "error",
+    "devDependencies": "error",
+    "unlisted": "error",
+    "binaries": "error",
+    "unresolved": "error",
+    "exports": "warn",
+    "types": "warn",
+    "nsExports": "off",
+    "nsTypes": "off",
+    "duplicates": "error"
+  }
+}

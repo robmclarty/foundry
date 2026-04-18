@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "entry": [
+    "src/index.{ts,tsx,js,jsx}",
+    "src/main.{ts,tsx,js,jsx}"
+  ],
+  "ignorePatterns": [
+    "templates/**",
+    "tools/visual/presets/**"
+  ],
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*",
+      "packages/config",
+      "examples/*",
+      "tools/*"
+    ]
+  },
+  "rules": {
+    "unused-dependencies": "warn"
+  }
+}

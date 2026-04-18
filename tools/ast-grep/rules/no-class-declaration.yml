@@ -1,0 +1,27 @@
+id: no-class-declaration
+language: TypeScript
+severity: error
+message: "Don't use `class`. Use a record + free fns: `type counter = { count: number }; const increment = (c: counter): counter => ({ count: c.count + 1 })`. See docs/conventions.md#functional-and-procedural-no-classes."
+note: |
+  This project is functional and procedural. Group related behavior in a module
+  (one file, exported functions and types) instead of a class.
+
+  If you think you need a class, you probably want one of:
+    - A record type (`type user = { id: string; name: string }`)
+    - A factory function returning a closure over private state
+    - A module with free functions that take the record as first argument
+
+rule:
+  any:
+    - kind: class_declaration
+    - kind: abstract_class_declaration
+
+files:
+  - "apps/**/*.ts"
+  - "packages/**/*.ts"
+  - "tools/**/*.ts"
+
+ignores:
+  - "**/*.d.ts"
+  - "**/dist/**"
+  - "**/node_modules/**"

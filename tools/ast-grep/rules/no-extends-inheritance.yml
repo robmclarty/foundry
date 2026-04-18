@@ -1,0 +1,23 @@
+id: no-extends-inheritance
+language: TypeScript
+severity: error
+message: "Don't extend. Compose by embedding the base record: `type cat = { animal: animal_base; meow: () => void }`. See docs/conventions.md#functional-and-procedural-no-classes."
+note: |
+  `extends` and `implements` on classes are both banned — see no-class-declaration
+  for the primary rule. This rule catches the `extends` keyword specifically
+  in case someone sneaks a class interface hierarchy past the first check.
+
+  Interface extension (`interface A extends B`) is fine and NOT caught by this rule.
+
+rule:
+  kind: class_heritage
+
+files:
+  - "apps/**/*.ts"
+  - "packages/**/*.ts"
+  - "tools/**/*.ts"
+
+ignores:
+  - "**/*.d.ts"
+  - "**/dist/**"
+  - "**/node_modules/**"

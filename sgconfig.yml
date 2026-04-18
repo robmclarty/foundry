@@ -1,0 +1,9 @@
+ruleDirs:
+  - tools/ast-grep/rules
+
+utilDirs:
+  - tools/ast-grep/util
+
+testConfigs:
+  - testDir: tools/ast-grep/tests
+    snapshotDir: __snapshots__

@@ -1,0 +1,32 @@
+id: no-console-in-packages
+language: TypeScript
+severity: error
+message: "Packages must not log. Accept a logger or return diagnostics as data: `(opts: { log: (m: string) => void }) => opts.log('...')`. See docs/conventions.md#no-console-in-packages."
+note: |
+  Libraries in packages/* are meant to be pure-ish and composable. A library
+  that writes to stdout is a library that can't be embedded in a test harness
+  or another tool without noise.
+
+  Apps in apps/* are allowed to log — they're the program, not the library.
+  If you need to emit diagnostic information from a package, either:
+    - Return it as part of the result type
+    - Accept a logger function as a parameter
+    - Throw a typed error
+
+rule:
+  any:
+    - pattern: console.log($$$A)
+    - pattern: console.error($$$A)
+    - pattern: console.warn($$$A)
+    - pattern: console.info($$$A)
+    - pattern: console.debug($$$A)
+
+files:
+  - "packages/**/*.ts"
+
+ignores:
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/*.d.ts"
+  - "**/dist/**"
+  - "**/node_modules/**"

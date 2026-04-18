@@ -1,0 +1,35 @@
+id: no-untyped-json-parse
+language: TypeScript
+severity: warning
+message: "Wrap JSON.parse in a Zod schema: `const user = USER_SCHEMA.parse(JSON.parse(raw))`. See docs/conventions.md#zod-at-the-boundary."
+note: |
+  `JSON.parse(x)` returns `any`, which then leaks through the rest of the call
+  site. Validate external data at the boundary:
+
+    import { z } from 'zod'
+    const user_schema = z.object({ id: z.string(), name: z.string() })
+    const user = user_schema.parse(JSON.parse(raw))
+
+  This rule is a warning (not an error) because some legitimate uses exist
+  (parsing a file you just serialized yourself). If you see this and the use
+  is legitimate, add `// ast-grep-ignore-next-line no-untyped-json-parse`.
+
+rule:
+  pattern: JSON.parse($$$A)
+  not:
+    inside:
+      any:
+        - pattern: $SCHEMA.parse(JSON.parse($$$A))
+        - pattern: $SCHEMA.safeParse(JSON.parse($$$A))
+      stopBy: end
+
+files:
+  - "apps/**/*.ts"
+  - "packages/**/*.ts"
+
+ignores:
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/*.d.ts"
+  - "**/dist/**"
+  - "**/node_modules/**"

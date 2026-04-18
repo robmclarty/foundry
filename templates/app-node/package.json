@@ -1,0 +1,20 @@
+{
+  "name": "__APP_SCOPE__/__APP_NAME__",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "__APP_NAME__": "./dist/main.js"
+  },
+  "scripts": {
+    "build": "tsc --build",
+    "start": "node --experimental-strip-types src/main.ts",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@repo/config": "workspace:*",
+    "@types/node": "^22.19.17",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.4"
+  }
+}

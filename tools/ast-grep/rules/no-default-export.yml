@@ -1,0 +1,30 @@
+id: no-default-export
+language: TypeScript
+severity: error
+message: "Use a named export: `export const fn = () => { ... }` — not `export default fn`. See docs/conventions.md#named-exports-not-default."
+note: |
+  Named exports have a consistent identity across files, which matters a lot for
+  LLMs searching a codebase. `export default fooBar` can be imported as
+  `import whatever from './f'`, which makes cross-file search unreliable.
+
+  Exception: framework-mandated default exports (Next.js pages, Vite config,
+  etc.) can be allowed per-file via // ast-grep-ignore-next-line or by adding
+  the path to `ignores` below.
+
+rule:
+  any:
+    - pattern: export default $_
+    - pattern: export { $_ as default }
+    - pattern: export { $_ as default, $$$ }
+
+files:
+  - "apps/**/*.ts"
+  - "packages/**/*.ts"
+  - "tools/**/*.ts"
+
+ignores:
+  - "**/*.d.ts"
+  - "**/dist/**"
+  - "**/node_modules/**"
+  - "**/vitest.config.ts"
+  - "**/*.config.ts"

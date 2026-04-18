@@ -1,0 +1,58 @@
+{
+  "name": "foundry",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0+sha512.10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "check": "node --experimental-strip-types tools/check/check.ts",
+    "check:fast": "node --experimental-strip-types tools/check/check.ts --fast",
+    "check:full": "node --experimental-strip-types tools/check/check.ts --full",
+    "check:json": "node --experimental-strip-types tools/check/check.ts --json",
+    "typecheck": "tsc --build",
+    "typecheck:tsgo": "tsgo --noEmit",
+    "lint": "oxlint",
+    "lint:tsgolint": "tsgolint",
+    "lint:ast": "ast-grep scan",
+    "lint:agnix": "agnix .",
+    "lint:knip": "knip",
+    "lint:fallow": "fallow audit --changed-since main",
+    "lint:md": "markdownlint-cli2 \"**/*.md\"",
+    "lint:md:fix": "markdownlint-cli2 --fix \"**/*.md\"",
+    "lint:claude": "cclint --fail-on error",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "scaffold:package": "node --experimental-strip-types tools/scaffold/package.ts",
+    "scaffold:app": "node --experimental-strip-types tools/scaffold/app.ts",
+    "clean": "pnpm -r exec rm -rf dist .turbo coverage tsconfig.tsbuildinfo && rm -rf node_modules/.cache"
+  },
+  "devDependencies": {
+    "@ast-grep/cli": "0.42.1",
+    "@carlrannaberg/cclint": "0.2.10",
+    "@types/node": "22.19.17",
+    "@typescript/native-preview": "7.0.0-dev.20260417.1",
+    "@vitest/coverage-v8": "4.1.4",
+    "agnix": "0.17.0",
+    "fallow": "2.40.3",
+    "knip": "6.4.1",
+    "markdownlint-cli2": "0.22.0",
+    "oxlint": "1.60.0",
+    "oxlint-tsgolint": "0.21.1",
+    "typescript": "6.0.3",
+    "vitest": "4.1.4"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@ast-grep/cli",
+      "agnix",
+      "esbuild",
+      "fallow",
+      "oxc-parser"
+    ]
+  }
+}
