@@ -1,15 +1,12 @@
 # CLAUDE.md
 
-You are working in a pnpm workspace scaffolded from **Trailhead** — a TypeScript/Node layout optimized for LLM-driven development. Everything below is deliberate. If something stops being true, update this file or `docs/architecture.md` in the same commit.
+You are working in **Foundry**, a pnpm workspace for the Foundry articulation-layer framework (compositional recursion for agentic workflows). The layout is optimized for LLM-driven development. Everything below is deliberate. If something stops being true, update this file or `docs/architecture.md` in the same commit.
 
 ## What this repo is
 
-Check whether `docs/trailhead/` exists:
+Foundry is pre-alpha. The full alpha brief (spec, shape, design, constraints, taste) is checked in under `.ridgeline/builds/alpha/` and is the authoritative source for what goes into `packages/foundry-core`, `packages/harness-mock`, `packages/harness-claude-code`, `packages/workflows-standard`, and `examples/`. Primary work is this project's own code under `packages/` and `examples/`.
 
-- **Present** → this repo *is* the Trailhead scaffold itself. Scaffold identity, design rationale, and scaffold-specific lessons live under `docs/trailhead/`. Ongoing work here is developing the scaffold; layout and tooling decisions are load-bearing.
-- **Absent** → this repo is a project derived from Trailhead. Treat the scaffold infrastructure (`tools/`, linter configs, `docs/architecture.md`, `docs/conventions.md`, `docs/decisions/`) as inherited and stable; primary work is this project's own code under `apps/` and `packages/`.
-
-Either way, the rules below apply.
+The repo's linter configs, `docs/architecture.md`, `docs/conventions.md`, `docs/decisions/`, and the contents of `tools/` were inherited from the Trailhead scaffold. Treat that infrastructure as stable; touch it only when the scaffold itself is wrong for Foundry.
 
 ## The one command you need
 
@@ -87,7 +84,7 @@ Don't hand-copy from existing packages. The scaffolder keeps the structure unifo
 - `docs/conventions.md` — full convention list with examples
 - `docs/decisions/` — ADRs (append-only, numbered)
 - `docs/lessons.md` — friction log (append-only)
-- `docs/task-protocol.md` — the `.trailhead/task/<id>/` artifact contract external harnesses read/write
+- `docs/task-protocol.md` — the `.foundry/task/<id>/` artifact contract external harnesses read/write
 - `.ridgeline/builds/` — build briefs for ridgeline (spec, shape, design, constraints, taste)
 - `tools/check/README.md` — how the check pipeline works and how to extend it
 - `.markdownlint-cli2.jsonc` — shared Markdown lint config (part of `pnpm check`)

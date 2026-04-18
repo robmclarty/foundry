@@ -1,19 +1,19 @@
 # Task protocol
 
-This document specifies the `.trailhead/task/<id>/` directory contract. It is the interface external harnesses (Gantry, Claude Code, Cursor, Codex, or any orchestrator that drives this repo from the outside) read and write against when they run a task end-to-end.
+This document specifies the `.foundry/task/<id>/` directory contract. It is the interface external harnesses (Gantry, Claude Code, Cursor, Codex, or any orchestrator that drives this repo from the outside) read and write against when they run a task end-to-end.
 
-Trailhead itself does not populate `.trailhead/`. The directory is gitignored; a checkout of this repo on `main` contains no task state. Harnesses create, read, and prune task directories on their own schedule. What trailhead guarantees is that the shape described here will not drift without an ADR.
+Foundry itself does not populate `.foundry/`. The directory is gitignored; a checkout of this repo on `main` contains no task state. Harnesses create, read, and prune task directories on their own schedule. What Foundry guarantees is that the shape described here will not drift without an ADR.
 
 ## Why a file-based protocol
 
-Harnesses differ on almost everything — orchestration model, sandboxing strategy, which LLM drives which step, how they report to their own UIs. What they share is that they run the same kinds of artifacts through the same kinds of checks: a plan, a code diff, a verification result, an evaluator decision. Standardizing the on-disk shape of those artifacts means a harness can hand a task to a different harness mid-flight, a human can inspect any step without harness-specific tooling, and trailhead's tooling (`pnpm check:json`, ast-grep, fallow) can be consumed identically regardless of who invoked it.
+Harnesses differ on almost everything — orchestration model, sandboxing strategy, which LLM drives which step, how they report to their own UIs. What they share is that they run the same kinds of artifacts through the same kinds of checks: a plan, a code diff, a verification result, an evaluator decision. Standardizing the on-disk shape of those artifacts means a harness can hand a task to a different harness mid-flight, a human can inspect any step without harness-specific tooling, and this repo's tooling (`pnpm check:json`, ast-grep, fallow) can be consumed identically regardless of who invoked it.
 
 Keep the contract thin. Harnesses are free to write additional files into the task directory; they must not require additional files to be present for interop.
 
 ## Directory layout
 
 ```text
-.trailhead/
+.foundry/
   task/
     <id>/
       plan.json              one task, one plan. Authored before any code changes.
@@ -28,7 +28,7 @@ Keep the contract thin. Harnesses are free to write additional files into the ta
         review/              optional review artifacts (comments, screenshots)
 ```
 
-- `<id>` is an opaque string chosen by the harness. Recommended: a short slug plus a timestamp or content hash. Trailhead imposes no structure on it beyond "safe as a single path segment" — no `/`, no leading `.`, no length above 128 bytes.
+- `<id>` is an opaque string chosen by the harness. Recommended: a short slug plus a timestamp or content hash. The contract imposes no structure on it beyond "safe as a single path segment" — no `/`, no leading `.`, no length above 128 bytes.
 - `<n>` for diffs is a zero-padded monotonic counter (`01`, `02`, …). Diffs are append-only within a task; revisions produce a new `<n>.patch`, not an edit to a prior one.
 - Every JSON artifact is UTF-8, LF line endings, 2-space indentation, trailing newline. Schemas below are sketches — harnesses may add fields, but the named fields must carry the specified meanings.
 
@@ -46,7 +46,7 @@ The task's intent, captured before code changes. One file per task.
 | `goal` | string | One-paragraph statement of the outcome. |
 | `constraints` | string[] | Invariants the task must respect (e.g. `"no new dependencies"`, `"no changes under packages/config"`). Optional. |
 | `acceptance` | string[] | Testable conditions the verifier will check. |
-| `inputs` | object | Opaque to trailhead. Harness-specific context (issue links, prompt text, parent task id, etc.). |
+| `inputs` | object | Opaque to the protocol. Harness-specific context (issue links, prompt text, parent task id, etc.). |
 
 A plan is immutable once written. Replanning produces a new task id.
 
@@ -100,11 +100,11 @@ The final call on the task.
 
 ### `evaluator/review/` (optional)
 
-Freeform review material — PR-style comments, screenshots, review notes, LLM critiques. Not consumed by trailhead; harnesses may standardize on subpaths here (e.g. `review/comments.jsonl`) but interop does not depend on it.
+Freeform review material — PR-style comments, screenshots, review notes, LLM critiques. Not consumed by the protocol; harnesses may standardize on subpaths here (e.g. `review/comments.jsonl`) but interop does not depend on it.
 
 ## Lifecycle
 
-1. Harness creates `.trailhead/task/<id>/` and writes `plan.json`.
+1. Harness creates `.foundry/task/<id>/` and writes `plan.json`.
 2. Harness produces `diff/01.patch` + `diff/01.meta.json`, applies it to the working tree.
 3. Harness runs `pnpm check:json` and captures `verifier/check.json`; optionally runs other tools into `verifier/<tool>.json`.
 4. Evaluator (human or LLM judge) reads the plan, diff, and verifier output, writes `evaluator/decision.json`.
@@ -116,7 +116,7 @@ Harnesses may short-circuit (e.g. reject before running the verifier) as long as
 
 - Not a task queue, not a scheduler, not a runner. Those are the harness's job.
 - Not a git replacement. The accepted patch still has to land as a commit through whatever the harness's normal workflow is (PR, direct push, etc.).
-- Not a place for persistent repo state. `.trailhead/` is gitignored on purpose; anything that should outlive a task belongs in `docs/`, `tools/`, or a commit.
+- Not a place for persistent repo state. `.foundry/` is gitignored on purpose; anything that should outlive a task belongs in `docs/`, `tools/`, or a commit.
 
 ## Changes to this contract
 

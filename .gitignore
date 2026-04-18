@@ -38,4 +38,4 @@ pnpm-debug.log*
 !.ridgeline/builds/**
 
 # external harness task state (see docs/task-protocol.md)
-.trailhead/
+.foundry/

@@ -24,4 +24,5 @@ exclude = [
   "**/node_modules/**",
   "**/dist/**",
   "templates/**",
+  ".ridgeline/**",
 ]
