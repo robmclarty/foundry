@@ -3,8 +3,14 @@ import { lookup_fix } from './fixes.ts'
 
 type parser = (output: string) => readonly diagnostic[]
 
+// JSON parse boundary: the type parameter is an ergonomic call-site hint
+// for the expected shape. JSON.parse returns `any`, so narrowing to T is
+// inherent to this helper; callers treat parsed values as a best-effort
+// shape and guard their own reads.
+// oxlint-disable-next-line typescript-eslint/no-unnecessary-type-parameters, typescript-eslint/no-unsafe-type-assertion
 const safe_json_parse = <T,>(raw: string): T | null => {
   try {
+    // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
     return JSON.parse(raw) as T
   } catch {
     return null
@@ -52,6 +58,9 @@ type oxlint_json = {
   }>
 }
 
+// Same JSON boundary: T is the diagnostic shape the caller expects to
+// find inside `{ diagnostics: T[] }`. Used by oxlint + agnix parsers.
+// oxlint-disable-next-line typescript-eslint/no-unnecessary-type-parameters
 const parse_json_diagnostics_list = <T,>(out: string): readonly T[] => {
   const start = out.indexOf('{')
   if (start < 0) return []
@@ -65,7 +74,7 @@ const oxlint_diagnostic_to_diagnostic = (d: oxlint_diagnostic): diagnostic => {
   const rule = d.code ?? null
   const span = d.labels?.[0]?.span
   const entry = lookup_fix(rule)
-  const help = d.help ? ` (${d.help})` : ''
+  const help = d.help !== undefined && d.help !== '' ? ` (${d.help})` : ''
   return {
     tool: 'oxlint',
     rule,
@@ -104,7 +113,7 @@ const ast_grep_match_to_diagnostic = (match: ast_grep_match): diagnostic => {
     severity: normalize_severity(match.severity),
     message: match.message ?? '',
     fix: entry?.fix ?? null,
-    docs: entry?.docs ?? (rule ? `tools/ast-grep/rules/${rule}.yml` : null),
+    docs: entry?.docs ?? (rule !== null && rule !== '' ? `tools/ast-grep/rules/${rule}.yml` : null),
   }
 }
 
@@ -144,7 +153,7 @@ const agnix_diagnostic_to_diagnostic = (d: agnix_diagnostic): diagnostic => {
     severity: normalize_severity(d.level),
     message: d.message ?? '',
     fix: d.suggestion ?? null,
-    docs: rule
+    docs: rule !== null && rule !== ''
       ? `https://github.com/carlrannaberg/agnix/blob/main/docs/rules/${rule}.md`
       : null,
   }
@@ -166,7 +175,7 @@ const parse_markdownlint: parser = (out) => {
       rule: rule ?? null,
       file: file ?? null,
       line: Number(line),
-      col: col ? Number(col) : null,
+      col: col !== undefined && col !== '' ? Number(col) : null,
       severity: 'error',
       message: message ?? '',
       fix: null,
@@ -190,41 +199,40 @@ type knip_json = {
   }>
 }
 
+const knip_file_diag = (file: string): diagnostic => ({
+  tool: 'knip',
+  rule: 'unused-file',
+  file,
+  line: null,
+  col: null,
+  severity: 'warning',
+  message: 'file has no reachable entry point',
+  fix: 'delete the file or declare it as an entry in knip.json',
+  docs: 'https://knip.dev/guides/handling-issues',
+})
+
+const knip_symbol_diag = (file: string | null, sym: knip_issue_symbol): diagnostic => ({
+  tool: 'knip',
+  rule: 'unused-export',
+  file,
+  line: sym.line ?? null,
+  col: sym.col ?? null,
+  severity: 'warning',
+  message: sym.symbol !== undefined && sym.symbol !== '' ? `unused export: ${sym.symbol}` : 'unused export',
+  fix: 'remove the export or import it somewhere that matters',
+  docs: 'https://knip.dev/guides/handling-issues',
+})
+
 const parse_knip: parser = (out) => {
   const start = out.indexOf('{')
   if (start < 0) return []
   const parsed = safe_json_parse<knip_json>(out.slice(start))
   if (!parsed) return []
-  const diags: diagnostic[] = []
-  for (const file of parsed.files ?? []) {
-    diags.push({
-      tool: 'knip',
-      rule: 'unused-file',
-      file,
-      line: null,
-      col: null,
-      severity: 'warning',
-      message: 'file has no reachable entry point',
-      fix: 'delete the file or declare it as an entry in knip.json',
-      docs: 'https://knip.dev/guides/handling-issues',
-    })
-  }
-  for (const issue of parsed.issues ?? []) {
-    for (const sym of issue.symbols ?? []) {
-      diags.push({
-        tool: 'knip',
-        rule: 'unused-export',
-        file: issue.file ?? null,
-        line: sym.line ?? null,
-        col: sym.col ?? null,
-        severity: 'warning',
-        message: sym.symbol ? `unused export: ${sym.symbol}` : 'unused export',
-        fix: 'remove the export or import it somewhere that matters',
-        docs: 'https://knip.dev/guides/handling-issues',
-      })
-    }
-  }
-  return diags
+  const file_diags = (parsed.files ?? []).map(knip_file_diag)
+  const symbol_diags = (parsed.issues ?? []).flatMap((issue) =>
+    (issue.symbols ?? []).map((sym) => knip_symbol_diag(issue.file ?? null, sym))
+  )
+  return [...file_diags, ...symbol_diags]
 }
 
 type fallow_issue = {
@@ -371,7 +379,7 @@ const health_finding_to_diagnostic = (f: fallow_health_finding): diagnostic => (
 
 const parse_fallow: parser = (out) => {
   const json = extract_trailing_json(out)
-  if (!json) return []
+  if (json === null || json === '') return []
   const parsed = safe_json_parse<fallow_json>(json)
   if (!parsed) return []
   const diags: diagnostic[] = []

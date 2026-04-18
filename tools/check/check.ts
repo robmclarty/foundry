@@ -46,7 +46,7 @@ const TASKS: readonly check_task[] = [
   {
     name: 'typecheck',
     cmd: 'pnpm',
-    args: ['-s', 'exec', 'tsc', '--build'],
+    args: ['-s', 'exec', 'tsc', '--noEmit', '--pretty', 'false'],
     required_in: ['fast', 'full'],
     quiet_on_success: true,
   },
@@ -233,7 +233,7 @@ const main_pretty = async (mode: check_mode): Promise<number> => {
   for (const soft of soft_failures) print_failure_detail(soft)
 
   const verbose_successes = results.filter(
-    (r) => r.ok && r.output && !TASKS.find((t) => t.name === r.name)?.quiet_on_success,
+    (r) => r.ok && r.output !== '' && TASKS.find((t) => t.name === r.name)?.quiet_on_success !== true,
   )
   for (const verbose of verbose_successes) {
     process.stdout.write(

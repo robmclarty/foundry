@@ -17,8 +17,9 @@ import {
 
 const main = async (): Promise<void> => {
   const name = get_arg(process.argv)
-  if (!name) {
+  if (name === undefined || name === '') {
     report_and_exit('fail', 'usage: pnpm scaffold:app <kebab-name>')
+    return
   }
   assert_kebab_case(name)
 

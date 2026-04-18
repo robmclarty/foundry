@@ -83,6 +83,10 @@ export const add_tsconfig_reference = async (
 ): Promise<void> => {
   const tsconfig_path = join(REPO_ROOT, 'tsconfig.json')
   const raw = await readFile(tsconfig_path, 'utf8')
+  // Local scaffold tool parsing the workspace tsconfig.json — the shape is
+  // owned by this repo so the narrow-from-any at the parse boundary is
+  // safe enough for a dev-time utility.
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
   const config = JSON.parse(raw) as {
     references?: { path: string }[]
     [k: string]: unknown
@@ -110,7 +114,7 @@ export const report_and_exit = (
 ): never => {
   const badge = kind === 'ok' ? '✓' : '✗'
   process.stdout.write(`${badge} ${message}\n`)
-  if (next_steps?.length) {
+  if (next_steps !== undefined && next_steps.length > 0) {
     process.stdout.write(`\nnext steps:\n`)
     for (const step of next_steps) process.stdout.write(`  - ${step}\n`)
   }

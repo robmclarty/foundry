@@ -37,4 +37,4 @@ const FIXES: Readonly<Record<string, fix_entry>> = {
 }
 
 export const lookup_fix = (rule: string | null): fix_entry | null =>
-  rule ? FIXES[rule] ?? null : null
+  rule !== null && rule !== '' ? FIXES[rule] ?? null : null
