@@ -1,0 +1,69 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: lint + typecheck + tests + build + packaged-export
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck (per-package)
+        run: pnpm -r typecheck
+
+      - name: Lint
+        run: pnpm -r lint
+
+      - name: Test
+        run: pnpm -r test --run
+
+      - name: Build publishable packages
+        run: >-
+          pnpm -r
+          --filter foundry-core
+          --filter harness-mock
+          --filter harness-claude-code
+          --filter workflows-standard
+          run build
+
+      - name: Packaged-export smoke test
+        run: pnpm --filter @tools/docs-gates exec vitest run src/packaged-export.test.ts
+
+      - name: Doc-sync + link-check + executable-examples
+        run: >-
+          pnpm --filter @tools/docs-gates exec vitest run
+          src/doc-sync.test.ts
+          src/link-check.test.ts
+          src/executable-examples.test.ts
+
+      - name: Coverage thresholds
+        run: pnpm coverage
+
+      - name: Spec Check Command (pack from fresh clone)
+        run: pnpm -r pack --pack-destination /tmp/foundry-pack-check
