@@ -78,8 +78,8 @@ export const with_feedback = <I = unknown, O = unknown>(
   id: string,
   options: WithFeedbackOptions<I, O>
 ): Step<I, O> => {
-  const input_schema = (options.input_schema ?? any_schema<I>(`${id}.in`)) as Schema<I>
-  const output_schema = (options.output_schema ?? options.worker.output_schema) as Schema<O>
+  const input_schema = options.input_schema ?? any_schema<I>(`${id}.in`)
+  const output_schema = options.output_schema ?? options.worker.output_schema
   const primitive_name = options.primitive_name ?? 'with_feedback'
   const self: Step<I, O> = {
     id: step_id(id),

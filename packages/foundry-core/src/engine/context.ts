@@ -158,13 +158,13 @@ export const make_memory_git = (): GitInterface & {
       }
       tags.push({ id, message })
       head = id
-      return ok<void>(undefined as unknown as void)
+      return ok<void>(undefined)
     },
     is_clean: async (): Promise<Result<boolean>> => ok(clean),
     head: async (): Promise<Result<string>> => ok(head),
     reset_hard: async (ref) => {
       head = ref
-      return ok<void>(undefined as unknown as void)
+      return ok<void>(undefined)
     },
   }
   return Object.assign(api, {
@@ -199,23 +199,27 @@ export type MakeContextOptions = {
   readonly extensions?: Record<string, unknown>
 }
 
+const is_readonly_array = <T>(
+  value: ReadonlyMap<unknown, T> | ReadonlyArray<T>
+): value is ReadonlyArray<T> => Array.isArray(value)
+
 const coerce_harness_map = (
   value: ReadonlyMap<HarnessName, Harness> | ReadonlyArray<Harness> | undefined
 ): ReadonlyMap<HarnessName, Harness> => {
-  if (!value) return new Map()
-  if (value instanceof Map) return value
+  if (value === undefined) return new Map()
+  if (!is_readonly_array(value)) return value
   const m = new Map<HarnessName, Harness>()
-  for (const h of value as readonly Harness[]) m.set(h.name, h)
+  for (const h of value) m.set(h.name, h)
   return m
 }
 
 const coerce_provider_map = (
   value: ReadonlyMap<ProviderName, Provider> | ReadonlyArray<Provider> | undefined
 ): ReadonlyMap<ProviderName, Provider> => {
-  if (!value) return new Map()
-  if (value instanceof Map) return value
+  if (value === undefined) return new Map()
+  if (!is_readonly_array(value)) return value
   const m = new Map<ProviderName, Provider>()
-  for (const p of value as readonly Provider[]) m.set(p.name, p)
+  for (const p of value) m.set(p.name, p)
   return m
 }
 

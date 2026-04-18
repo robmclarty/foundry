@@ -63,13 +63,13 @@ export const branch = <I = unknown, O = unknown>(
   if (arms.length === 0 && !fallback) {
     throw new Error(`branch ${id}: needs at least one arm or a fallback`)
   }
-  const input_schema = (options?.input_schema ??
+  const input_schema = options?.input_schema ??
     arms[0]?.body.input_schema ??
-    any_schema<I>(`${id}.in`)) as Schema<I>
-  const output_schema = (options?.output_schema ??
+    any_schema<I>(`${id}.in`)
+  const output_schema = options?.output_schema ??
     arms[0]?.body.output_schema ??
     fallback?.output_schema ??
-    any_schema<O>(`${id}.out`)) as Schema<O>
+    any_schema<O>(`${id}.out`)
   const self: Step<I, O> = {
     id: step_id(id),
     kind: 'composite',

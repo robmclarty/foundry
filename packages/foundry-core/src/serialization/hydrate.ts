@@ -8,7 +8,6 @@ import type { Result } from '../result.ts'
 import { err, ok } from '../result.ts'
 import { schema_violation } from '../errors.ts'
 import { any_schema } from '../schema/schema.ts'
-import type { HarnessName } from '../brands.ts'
 import { harness_name } from '../brands.ts'
 import { step } from '../primitives/step.ts'
 import { agent } from '../primitives/agent.ts'
@@ -57,7 +56,7 @@ export type HydrationRegistry = {
 /** Look up the factory key for a descriptor. */
 const factory_key_for = (desc: StepDescriptor): string => {
   const prim = (desc.config as { primitive?: string }).primitive
-  if (prim) return prim
+  if (prim !== undefined && prim !== '') return prim
   return desc.kind
 }
 
@@ -66,13 +65,35 @@ type ChildrenStepConstructor = (
   steps: readonly Step<unknown, unknown>[]
 ) => Step<unknown, unknown>
 
+// Hydration yields `Step<unknown, unknown>` but primitives like
+// `with_feedback` and `shadow_eval` declare narrower input/output slots.
+// The runtime input_schema on each child catches any shape mismatch at
+// call time; TypeScript can't see that because `Schema<T>` is covariant
+// in T. Concentrating the narrow here keeps the unsafe surface at one
+// named boundary instead of scattered `as` casts.
+const narrow_hydrated_step = <I, O>(s: Step<unknown, unknown>): Step<I, O> =>
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+  s as unknown as Step<I, O>
+
+const hydrate_children = (
+  desc: StepDescriptor,
+  reg: HydrationRegistry
+): Result<Step<unknown, unknown>[]> => {
+  const steps: Step<unknown, unknown>[] = []
+  for (const child of desc.children ?? []) {
+    const r = hydrate(child, reg)
+    if (!r.ok) return r
+    steps.push(r.value)
+  }
+  return ok(steps)
+}
+
 const hydrate_children_factory =
   (ctor: ChildrenStepConstructor): HydrationFactory =>
   (desc, reg) => {
-    const kids = (desc.children ?? []).map((c) => hydrate(c, reg))
-    for (const r of kids) if (!r.ok) return r
-    const steps = (kids as { ok: true; value: Step<unknown, unknown> }[]).map((r) => r.value)
-    return ok(ctor(desc.id, steps))
+    const r = hydrate_children(desc, reg)
+    if (!r.ok) return r
+    return ok(ctor(desc.id, r.value))
   }
 
 /**
@@ -89,25 +110,23 @@ export const default_hydration_registry = (
   extras: Partial<HydrationRegistry> = {}
 ): HydrationRegistry => {
   const factories: Record<string, HydrationFactory> = {
-    passthrough: (desc) => ok(passthrough(desc.id) as Step<unknown, unknown>),
-    checkpoint: (desc) => ok(checkpoint(desc.id) as Step<unknown, unknown>),
-    sequence: hydrate_children_factory((id, steps) => sequence(id, steps) as Step<unknown, unknown>),
-    parallel: hydrate_children_factory((id, steps) => parallel(id, steps) as Step<unknown, unknown>),
+    passthrough: (desc) => ok(passthrough(desc.id)),
+    checkpoint: (desc) => ok(checkpoint(desc.id)),
+    sequence: hydrate_children_factory((id, steps) => sequence(id, steps)),
+    parallel: hydrate_children_factory((id, steps) => parallel(id, steps)),
     branch: (desc, reg) => {
-      const arm_ids = ((desc.config as { arm_ids?: string[] }).arm_ids ?? []) as string[]
+      const arm_ids = (desc.config as { arm_ids?: string[] }).arm_ids ?? []
       const has_fallback = Boolean((desc.config as { has_fallback?: boolean }).has_fallback)
-      const child_hydrations = (desc.children ?? []).map((c) => hydrate(c, reg))
-      for (const r of child_hydrations) if (!r.ok) return r
-      const steps = (child_hydrations as { ok: true; value: Step<unknown, unknown> }[]).map((r) => r.value)
+      const children_r = hydrate_children(desc, reg)
+      if (!children_r.ok) return children_r
+      const steps = children_r.value
       const arms = arm_ids.flatMap((aid, i) => {
         const body = steps[i]
         if (body === undefined) return []
         return [{ id: aid, when: () => false, body }]
       })
       const fallback = has_fallback ? steps[steps.length - 1] : undefined
-      return ok(
-        branch(desc.id, arms, fallback) as Step<unknown, unknown>
-      )
+      return ok(branch(desc.id, arms, fallback))
     },
     loop: (desc, reg) => {
       const body_desc = desc.children?.[0]
@@ -123,13 +142,13 @@ export const default_hydration_registry = (
       }
       const body_r = hydrate(body_desc, reg)
       if (!body_r.ok) return body_r
-      const max_iterations = ((desc.config as { max_iterations?: number }).max_iterations ?? 1) as number
+      const max_iterations = (desc.config as { max_iterations?: number }).max_iterations ?? 1
       return ok(
         loop(desc.id, {
           cond: () => false,
-          body: body_r.value as Step<unknown, unknown>,
+          body: body_r.value,
           max_iterations,
-        }) as Step<unknown, unknown>
+        })
       )
     },
     map: (desc, reg) => {
@@ -150,7 +169,7 @@ export const default_hydration_registry = (
         map(desc.id, {
           over: () => [],
           body: body_r.value,
-        }) as Step<unknown, unknown>
+        })
       )
     },
     with_feedback: (desc, reg) => {
@@ -170,16 +189,13 @@ export const default_hydration_registry = (
       if (!worker_r.ok) return worker_r
       const eval_r = hydrate(eval_desc, reg)
       if (!eval_r.ok) return eval_r
-      const max_retries = ((desc.config as { max_retries?: number }).max_retries ?? 1) as number
+      const max_retries = (desc.config as { max_retries?: number }).max_retries ?? 1
       return ok(
         with_feedback(desc.id, {
-          worker: worker_r.value as Step<{ input: unknown; feedback: string | null }, unknown>,
-          evaluator: eval_r.value as Step<
-            { input: unknown; output: unknown },
-            { verdict: 'pass' } | { verdict: 'fail'; feedback: string }
-          >,
+          worker: narrow_hydrated_step(worker_r.value),
+          evaluator: narrow_hydrated_step(eval_r.value),
           max_retries,
-        }) as Step<unknown, unknown>
+        })
       )
     },
     shadow_eval: (desc, reg) => {
@@ -203,12 +219,9 @@ export const default_hydration_registry = (
       return ok(
         shadow_eval(desc.id, {
           main: main_r.value,
-          judge: judge_r.value as Step<
-            unknown,
-            { verdict: 'accept' } | { verdict: 'reject'; reason: string }
-          >,
+          judge: narrow_hydrated_step(judge_r.value),
           ...(checkpoint_id !== undefined ? { checkpoint_id } : {}),
-        }) as Step<unknown, unknown>
+        })
       )
     },
     agent: (desc) => {
@@ -217,7 +230,7 @@ export const default_hydration_registry = (
         model?: string
         system?: string
       }
-      if (!cfg.harness || !cfg.model) {
+      if (cfg.harness === undefined || cfg.harness === '' || cfg.model === undefined || cfg.model === '') {
         return err(
           schema_violation({
             step_id: desc.id,
@@ -233,12 +246,12 @@ export const default_hydration_registry = (
       return ok(
         agent({
           id: desc.id,
-          harness: harness_name(cfg.harness) as HarnessName,
+          harness: harness_name(cfg.harness),
           model: cfg.model,
           system: cfg.system ?? '',
           input_schema: any_schema(desc.id + '.in'),
           output_schema: any_schema(desc.id + '.out'),
-        }) as Step<unknown, unknown>
+        })
       )
     },
     script: (desc, reg) => {
@@ -258,7 +271,7 @@ export const default_hydration_registry = (
           })
         )
       }
-      return ok(step(desc.id, async (input, ctx) => impl(input, ctx)) as Step<unknown, unknown>)
+      return ok(step(desc.id, async (input, ctx) => impl(input, ctx)))
     },
     ...extras.factories,
   }

@@ -21,10 +21,10 @@ describe('yaml serialization', () => {
     const top_keys = text
       .split('\n')
       .filter((line) => /^[a-z_]+:/.test(line))
-      .map((line) => line.split(':')[0]!)
+      .map((line) => line.split(':')[0])
     // Keys present must appear in the stable order; we compare the intersection.
     const expected_present = STABLE_DESCRIPTOR_KEYS.filter((k) => top_keys.includes(k))
-    const seen_present = top_keys.filter((k) => (STABLE_DESCRIPTOR_KEYS as readonly string[]).includes(k))
+    const seen_present = top_keys.filter((k) => STABLE_DESCRIPTOR_KEYS.includes(k))
     expect(seen_present).toEqual(expected_present)
   })
 

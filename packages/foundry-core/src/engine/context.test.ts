@@ -11,7 +11,7 @@ describe('scope_child', () => {
   test('child extensions do not leak to the parent', () => {
     const parent = make_context()
     const child = scope_child(parent, { id: step_id('c') })
-    ;(child.extensions as Record<string, unknown>)['scratch'] = 1
+    child.extensions['scratch'] = 1
     expect(Object.keys(parent.extensions)).toEqual([])
   })
 

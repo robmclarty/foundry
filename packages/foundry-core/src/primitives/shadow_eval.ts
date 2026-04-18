@@ -107,10 +107,10 @@ export const shadow_eval = <I = unknown, O = unknown>(
   id: string,
   options: ShadowEvalOptions<I, O>
 ): Step<I, O> => {
-  assert_pure_filesystem(options.main as Step<unknown, unknown>, 'main')
-  assert_pure_filesystem(options.judge as Step<unknown, unknown>, 'judge')
-  const input_schema = (options.input_schema ?? options.main.input_schema) as Schema<I>
-  const output_schema = (options.output_schema ?? options.main.output_schema) as Schema<O>
+  assert_pure_filesystem(options.main, 'main')
+  assert_pure_filesystem(options.judge, 'judge')
+  const input_schema = options.input_schema ?? options.main.input_schema
+  const output_schema = options.output_schema ?? options.main.output_schema
   const self: Step<I, O> = {
     id: step_id(id),
     kind: 'composite',

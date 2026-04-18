@@ -24,6 +24,13 @@ export type StepKind = 'script' | 'agent' | 'composite'
  * Every unit of work in a Foundry workflow is a Step. Steps are plain data
  * records with function-valued fields; they are not class instances.
  *
+ * `run` uses method shorthand (not an arrow-typed property) so TypeScript
+ * applies bivariant parameter checking to the input type. That lets a
+ * `Step<string, number>` flow into a `Step<unknown, unknown>` slot (what
+ * composites accept) without an `as Step<unknown, unknown>` cast at every
+ * call site. `describe` stays as a property because its signature has no
+ * generic parameters — nothing to widen.
+ *
  * @example
  * const greet: Step<string, string> = {
  *   id: 'greet' as StepId,
@@ -40,7 +47,7 @@ export type Step<I, O> = {
   readonly input_schema: Schema<I>
   readonly output_schema: Schema<O>
   readonly describe: () => StepDescriptor
-  readonly run: (input: I, ctx: Context) => Promise<Result<O>>
+  run(input: I, ctx: Context): Promise<Result<O>>
 }
 
 /**

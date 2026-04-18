@@ -44,8 +44,8 @@ export type LoopOptions<I> = {
  */
 export const loop = <I = unknown>(id: string, options: LoopOptions<I>): Step<I, I> => {
   const body = options.body
-  const input_schema = (options.input_schema ?? body.input_schema) as Schema<I>
-  const output_schema = (options.output_schema ?? body.output_schema) as Schema<I>
+  const input_schema = options.input_schema ?? body.input_schema
+  const output_schema = options.output_schema ?? body.output_schema
   const self: Step<I, I> = {
     id: step_id(id),
     kind: 'composite',

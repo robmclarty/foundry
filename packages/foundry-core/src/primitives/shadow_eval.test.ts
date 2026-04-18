@@ -22,7 +22,7 @@ describe('shadow_eval()', () => {
     const judge = judge_accept('judge')
     expect(() =>
       shadow_eval('guard', {
-        main: impure as unknown as Step<unknown, unknown>,
+        main: impure,
         judge,
       })
     ).toThrow(/pure_filesystem/)
@@ -56,7 +56,7 @@ describe('shadow_eval()', () => {
     const main = step('m', async () => 'produced', { pure_filesystem: true })
     const judge = judge_accept('j')
     const guarded = shadow_eval<unknown, string>('guard', {
-      main: main as Step<unknown, string>,
+      main,
       judge,
     })
     const r = await run(guarded, undefined, ctx)

@@ -35,9 +35,7 @@ describe('loop()', () => {
     await run(lp, 0, ctx)
     const progress = events.filter((e) => e.type === 'step_progress')
     expect(progress.length).toBeGreaterThanOrEqual(2)
-    const iterations = progress.map((e) =>
-      (e as Extract<EngineEvent, { type: 'step_progress' }>).payload['iteration']
-    )
+    const iterations = progress.map((e) => e.payload['iteration'])
     expect(iterations).toContain(0)
     expect(iterations).toContain(1)
   })

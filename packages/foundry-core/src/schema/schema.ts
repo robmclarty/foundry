@@ -41,9 +41,9 @@ export const infer_schema = <Z extends z.ZodTypeAny>(
   name,
   parse: (value) => {
     const res = zod_schema.safeParse(value)
-    if (res.success) return ok(res.data as z.infer<Z>)
+    if (res.success) return ok(res.data)
     const issues = res.error.issues.map((i) => ({
-      path: i.path.map((p) => (typeof p === 'number' ? p : String(p))),
+      path: i.path,
       message: i.message,
     }))
     return err(
@@ -64,6 +64,9 @@ export const infer_schema = <Z extends z.ZodTypeAny>(
  */
 export const any_schema = <T = unknown>(name = 'any'): Schema<T> => ({
   name,
+  // Pass-through: `any_schema` is the documented "unchecked" schema; the
+  // caller opts into unsafe coercion by choosing this over a typed one.
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
   parse: (value) => ok(value as T),
   to_json_schema: () => ({ type: 'object', additionalProperties: true }),
 })

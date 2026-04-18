@@ -4,7 +4,7 @@
 
 import type { Step, StepDescriptor } from '../types.ts'
 import type { Result } from '../result.ts'
-import { ok, err } from '../result.ts'
+import { err } from '../result.ts'
 import { step_id } from '../brands.ts'
 import type { Schema } from '../schema/schema.ts'
 import { composite_child_failed } from '../errors.ts'
@@ -30,7 +30,13 @@ export const sequence = <I = unknown, O = unknown>(
   if (first === undefined || last === undefined) {
     throw new Error(`sequence ${id}: needs at least one child`)
   }
+  // The composer promises Step<I, O> at its public boundary; internally the
+  // children are Step<unknown, unknown> because they're arbitrary. The
+  // engine re-validates input at every child boundary, so the narrowing is
+  // caught at runtime if a caller lies about I/O.
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
   const input_schema = (options?.input_schema ?? first.input_schema) as Schema<I>
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
   const output_schema = (options?.output_schema ?? last.output_schema) as Schema<O>
   const self: Step<I, O> = {
     id: step_id(id),
@@ -61,7 +67,7 @@ export const sequence = <I = unknown, O = unknown>(
         }
         current = r.value
       }
-      return ok(current as O)
+      return output_schema.parse(current)
     },
   }
   return self

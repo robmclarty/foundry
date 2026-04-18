@@ -27,6 +27,9 @@ import {
   step,
   validate_output,
   with_feedback,
+  harness_name,
+  type Harness,
+  type HarnessName,
   type Step,
   type StepDescriptor,
 } from '../index.ts'
@@ -106,6 +109,7 @@ describe('engine run branches', () => {
         config: {},
       }),
       // Deliberately return a string so the output validator trips.
+      // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
       run: async () => ok('not-a-number' as unknown as number),
     }
     const r = await run(wrong, undefined, make_context())
@@ -168,23 +172,18 @@ describe('engine context branches', () => {
   })
 
   test('make_context: providers and harnesses accept both Map and array shapes', () => {
-    const harness_a = {
-      name: 'a',
-      execute: async () => ok({ text: '', events: [] as unknown[] } as never),
-    } as unknown as Parameters<typeof make_context>[0] extends { harnesses?: infer H }
-      ? H extends ReadonlyArray<infer H2>
-        ? H2
-        : never
-      : never
-    const harness_b = {
-      name: 'b',
-      execute: async () => ok({ text: '', events: [] as unknown[] } as never),
-    } as unknown as typeof harness_a
+    const make_stub_harness = (name: string): Harness => ({
+      name: harness_name(name),
+      capabilities: new Set(),
+      execute: async () => ok({ output: '' }),
+    })
+    const harness_a = make_stub_harness('a')
+    const harness_b = make_stub_harness('b')
     const ctx_from_array = make_context({
-      harnesses: [harness_a as never, harness_b as never],
+      harnesses: [harness_a, harness_b],
     })
     expect(ctx_from_array.harnesses.size).toBe(2)
-    const m = new Map<never, never>()
+    const m = new Map<HarnessName, Harness>()
     const ctx_from_map = make_context({ harnesses: m })
     expect(ctx_from_map.harnesses.size).toBe(0)
   })
@@ -380,11 +379,8 @@ describe('shadow_eval() rollback + failure branches', () => {
       { pure_filesystem: true }
     )
     const guarded = shadow_eval<unknown, string>('guard', {
-      main: main as Step<unknown, string>,
-      judge: judge_err as Step<
-        unknown,
-        { verdict: 'accept' } | { verdict: 'reject'; reason: string }
-      >,
+      main,
+      judge: judge_err,
     })
     const r = await run(guarded, undefined, ctx)
     expect(r.ok).toBe(false)
@@ -415,7 +411,7 @@ describe('shadow_eval() rollback + failure branches', () => {
       { verdict: 'accept' } | { verdict: 'reject'; reason: string }
     >('judge', async () => ({ verdict: 'accept' }), { pure_filesystem: true })
     const guarded = shadow_eval<unknown, string>('guard', {
-      main: main_err as Step<unknown, string>,
+      main: main_err,
       judge,
     })
     const r = await run(guarded, undefined, ctx)
@@ -474,11 +470,10 @@ describe('parallel settled rejection fallback', () => {
       // bypass that by returning a rejected promise directly so
       // parallel's `allSettled` loop is the one that sees the rejection.
       // NB: this only drives the defensive fallback branch in parallel.
-      run: (): Promise<never> =>
-        Promise.reject(new Error('rejection')) as unknown as Promise<never>,
+      run: (): Promise<never> => Promise.reject(new Error('rejection')),
     }
     const ok_child = step<unknown, string>('ok', async () => 'x')
-    const fan = parallel('fan', [throwing, ok_child as unknown as Step<unknown, unknown>])
+    const fan = parallel('fan', [throwing, ok_child])
     const r = await run(fan, undefined, make_context())
     // parallel still resolves ok (with per-child results), even when the
     // engine short-circuits a throwing child into a provider_error result.
@@ -615,10 +610,14 @@ describe('hydrate() error branches', () => {
       step<number, number>('x', async (n) => n + 1),
       step<number, number>('y', async (n) => n * 2),
     ])
+    const as_number = (v: unknown): number => {
+      if (typeof v !== 'number') throw new TypeError('expected number')
+      return v
+    }
     const registry = default_hydration_registry({
       script_impls: {
-        x: async (n) => (n as number) + 1,
-        y: async (n) => (n as number) * 2,
+        x: async (n) => as_number(n) + 1,
+        y: async (n) => as_number(n) * 2,
       },
     })
     const h = hydrate(src.describe(), registry)
@@ -632,7 +631,7 @@ describe('agent() fallback when harness is missing', () => {
     void a
     // Keep this test small: the agent() primitive reads a harness from ctx
     // by name; an empty harness map should surface a clean error.
-    const { agent, harness_name } = await import('../index.ts')
+    const { agent } = await import('../index.ts')
     const bot = agent<string, string>({
       id: 'bot',
       harness: harness_name('missing'),

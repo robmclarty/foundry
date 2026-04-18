@@ -11,7 +11,7 @@ import { parallel } from '../primitives/parallel.ts'
 import { branch } from '../primitives/branch.ts'
 import { loop } from '../primitives/loop.ts'
 import { map } from '../primitives/map.ts'
-import { with_feedback } from '../primitives/with_feedback.ts'
+import { with_feedback, type FeedbackInput, type Verdict } from '../primitives/with_feedback.ts'
 import { checkpoint } from '../primitives/checkpoint.ts'
 import { passthrough } from '../primitives/passthrough.ts'
 import { shadow_eval, type ShadowEvalVerdict } from '../primitives/shadow_eval.ts'
@@ -21,6 +21,18 @@ import { ok } from '../result.ts'
 import { make_context } from '../engine/context.ts'
 import { run } from '../engine/run.ts'
 import { descriptor_to_yaml, yaml_to_descriptor } from './yaml.ts'
+
+// Round-trip tests care about descriptor symmetry, not script bodies. The
+// actual slot types (e.g. `FeedbackInput<I>`) are invariant while
+// passthrough exposes `Step<T, T>`; the descriptor shapes are identical at
+// runtime so widening is safe here. Casts are concentrated at these named
+// boundaries rather than scattered through the test body.
+// oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+const as_feedback_worker = (s: Step<unknown, unknown>): Step<FeedbackInput<unknown>, unknown> => s as unknown as Step<FeedbackInput<unknown>, unknown>
+// oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+const as_feedback_evaluator = (s: Step<unknown, unknown>): Step<{ input: unknown; output: unknown }, Verdict> => s as unknown as Step<{ input: unknown; output: unknown }, Verdict>
+// oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+const as_shadow_judge = (s: Step<unknown, unknown>): Step<unknown, ShadowEvalVerdict> => s as unknown as Step<unknown, ShadowEvalVerdict>
 
 const registry = default_hydration_registry({
   script_impls: {
@@ -52,8 +64,8 @@ describe('round-trip invariant', () => {
       'with_feedback',
       () =>
         with_feedback('wf', {
-          worker: passthrough('worker') as unknown as Parameters<typeof with_feedback>[1]['worker'],
-          evaluator: passthrough('evaluator') as unknown as Parameters<typeof with_feedback>[1]['evaluator'],
+          worker: as_feedback_worker(passthrough('worker')),
+          evaluator: as_feedback_evaluator(passthrough('evaluator')),
           max_retries: 2,
         }),
     ],
@@ -62,7 +74,7 @@ describe('round-trip invariant', () => {
       () =>
         shadow_eval('sh', {
           main: passthrough('main'),
-          judge: passthrough('judge') as unknown as Step<unknown, ShadowEvalVerdict>,
+          judge: as_shadow_judge(passthrough('judge')),
         }),
     ],
     [

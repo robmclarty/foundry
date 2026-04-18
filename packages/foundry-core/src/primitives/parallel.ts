@@ -40,7 +40,7 @@ export const parallel = <I = unknown>(
   children: readonly Step<unknown, unknown>[],
   options?: { readonly input_schema?: Schema<I> }
 ): Step<I, ParallelOutput> => {
-  const input_schema = (options?.input_schema ?? any_schema<I>(`${id}.in`)) as Schema<I>
+  const input_schema = options?.input_schema ?? any_schema<I>(`${id}.in`)
   const output_schema = any_schema<ParallelOutput>(`${id}.out`)
   const self: Step<I, ParallelOutput> = {
     id: step_id(id),

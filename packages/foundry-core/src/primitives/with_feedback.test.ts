@@ -9,6 +9,17 @@ import { run } from '../engine/run.ts'
 import { make_context } from '../engine/context.ts'
 import { default_hydration_registry, hydrate } from '../serialization/hydrate.ts'
 import { normalize_descriptor } from '../serialization/describe.ts'
+import type { Step } from '../types.ts'
+
+// Round-trip tests care about describe() symmetry, not the body. `passthrough`
+// hydrates without needing a registered script_impl, so it's the natural
+// stand-in here; the narrower slot type (`FeedbackInput<unknown>` → `unknown`
+// vs. passthrough's `T → T`) is erased because the descriptor compares
+// structurally, not by TS type.
+// oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+const as_worker_slot = <I, O>(s: Step<unknown, unknown>): Step<FeedbackInput<I>, O> => s as unknown as Step<FeedbackInput<I>, O>
+// oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+const as_evaluator_slot = <I, O>(s: Step<unknown, unknown>): Step<{ input: I; output: O }, Verdict> => s as unknown as Step<{ input: I; output: O }, Verdict>
 
 describe('with_feedback()', () => {
   test('passes feedback into the worker on retry', async () => {
@@ -57,8 +68,8 @@ describe('with_feedback()', () => {
 
   test('round-trip is deep-equal through hydrate', () => {
     const pipeline = with_feedback('rt', {
-      worker: passthrough('worker') as unknown as Parameters<typeof with_feedback>[1]['worker'],
-      evaluator: passthrough('evaluator') as unknown as Parameters<typeof with_feedback>[1]['evaluator'],
+      worker: as_worker_slot(passthrough('worker')),
+      evaluator: as_evaluator_slot(passthrough('evaluator')),
       max_retries: 2,
     })
     const h = hydrate(pipeline.describe(), default_hydration_registry())

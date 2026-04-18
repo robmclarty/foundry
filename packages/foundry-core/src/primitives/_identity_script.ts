@@ -29,7 +29,7 @@ export const make_identity_script = <T>(args: {
   readonly schema?: Schema<T>
   readonly side_effect?: (input: T, ctx: Context) => Promise<Result<void>>
 }): Step<T, T> => {
-  const s = args.schema ?? (any_schema<T>(`${args.id}.value`) as Schema<T>)
+  const s = args.schema ?? any_schema<T>(`${args.id}.value`)
   return {
     id: step_id(args.id),
     kind: 'script',

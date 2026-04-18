@@ -16,16 +16,16 @@ const STABLE_KEYS = ['id', 'kind', 'input_schema', 'output_schema', 'config', 'c
  * const yaml_ready = normalize_descriptor(my_step.describe())
  */
 export const normalize_descriptor = (desc: StepDescriptor): StepDescriptor => {
-  const out: Record<string, unknown> = {}
-  for (const key of STABLE_KEYS) {
-    if (key === 'children' && desc.children) {
-      out[key] = desc.children.map(normalize_descriptor)
-    } else if (key in desc) {
-      const value = (desc as unknown as Record<string, unknown>)[key]
-      if (value !== undefined) out[key] = value
-    }
+  const normalized_children = desc.children?.map(normalize_descriptor)
+  const out: StepDescriptor = {
+    id: desc.id,
+    kind: desc.kind,
+    ...(desc.input_schema !== undefined ? { input_schema: desc.input_schema } : {}),
+    ...(desc.output_schema !== undefined ? { output_schema: desc.output_schema } : {}),
+    config: desc.config,
+    ...(normalized_children !== undefined ? { children: normalized_children } : {}),
   }
-  return out as unknown as StepDescriptor
+  return out
 }
 
 /**

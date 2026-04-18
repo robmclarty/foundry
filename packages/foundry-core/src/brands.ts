@@ -48,6 +48,8 @@ export const harness_name = (raw: string): HarnessName => {
   if (!NAME_PATTERN.test(raw)) {
     throw new Error(`harness_name: invalid name "${raw}" (expect leading letter, then [a-z0-9_-]*)`)
   }
+  // Brand constructor: the regex guard above is what makes the cast safe.
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
   return raw as HarnessName
 }
 
@@ -61,6 +63,8 @@ export const provider_name = (raw: string): ProviderName => {
   if (!NAME_PATTERN.test(raw)) {
     throw new Error(`provider_name: invalid name "${raw}" (expect leading letter, then [a-z0-9_-]*)`)
   }
+  // Brand constructor: the regex guard above is what makes the cast safe.
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
   return raw as ProviderName
 }
 
@@ -75,5 +79,7 @@ export const step_id = (raw: string): StepId => {
   if (!ID_PATTERN.test(raw)) {
     throw new Error(`step_id: invalid id "${raw}" (expect leading letter, then [a-z0-9_-]*)`)
   }
+  // Brand constructor: the regex guard above is what makes the cast safe.
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
   return raw as StepId
 }

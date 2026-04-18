@@ -60,8 +60,8 @@ export const step = <I, O>(
   options: StepOptions<I, O> = {}
 ): Step<I, O> => {
   const sid: StepId = step_id(id)
-  const input_schema = options.input_schema ?? (any_schema<I>(`${id}.in`) as Schema<I>)
-  const output_schema = options.output_schema ?? (any_schema<O>(`${id}.out`) as Schema<O>)
+  const input_schema = options.input_schema ?? any_schema<I>(`${id}.in`)
+  const output_schema = options.output_schema ?? any_schema<O>(`${id}.out`)
   const self: Step<I, O> = {
     id: sid,
     kind: 'script',
@@ -72,7 +72,7 @@ export const step = <I, O>(
       kind: 'script',
       input_schema: input_schema.to_json_schema(),
       output_schema: output_schema.to_json_schema(),
-      config: options.pure_filesystem ? { pure_filesystem: true } : {},
+      config: options.pure_filesystem === true ? { pure_filesystem: true } : {},
     }),
     run: async (input, ctx) => {
       try {

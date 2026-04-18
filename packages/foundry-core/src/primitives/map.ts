@@ -41,9 +41,9 @@ export const map = <I = unknown, A = unknown, O = unknown>(
   id: string,
   options: MapOptions<I, A, O>
 ): Step<I, readonly Result<O>[]> => {
-  const input_schema = (options.input_schema ?? any_schema<I>(`${id}.in`)) as Schema<I>
-  const output_schema = (options.output_schema ??
-    any_schema<readonly Result<O>[]>(`${id}.out`)) as Schema<readonly Result<O>[]>
+  const input_schema = options.input_schema ?? any_schema<I>(`${id}.in`)
+  const output_schema = options.output_schema ??
+    any_schema<readonly Result<O>[]>(`${id}.out`)
   const body = options.body
   const self: Step<I, readonly Result<O>[]> = {
     id: step_id(id),
