@@ -11,7 +11,6 @@ import {
   ok,
   run,
   step,
-  type Step,
 } from 'foundry-core'
 import {
   adversarial,
@@ -119,7 +118,7 @@ describe('adversarial()', () => {
                 AdversarialVerdict
               >('evaluator', async () => ({ verdict: 'pass' })),
               max_retries: 2,
-            }) as unknown as Step<unknown, unknown>
+            })
           ),
       },
       script_impls: {

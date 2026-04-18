@@ -145,9 +145,9 @@ export const research_cycle = <Q = unknown, O = unknown>(
   if (options.specialists.length === 0) {
     throw new Error(`research_cycle ${id}: needs at least one specialist`)
   }
-  const input_schema = (options.input_schema ?? any_schema<Q>(`${id}.in`)) as Schema<Q>
-  const output_schema = (options.output_schema ??
-    options.synthesizer.output_schema) as Schema<O>
+  const input_schema = options.input_schema ?? any_schema<Q>(`${id}.in`)
+  const output_schema = options.output_schema ??
+    options.synthesizer.output_schema
 
   const self: Step<Q, O> = {
     id: step_id(id),

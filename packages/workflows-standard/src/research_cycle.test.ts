@@ -13,7 +13,6 @@ import {
   run,
   step,
   type EngineEvent,
-  type Step,
 } from 'foundry-core'
 import {
   research_cycle,
@@ -88,9 +87,7 @@ describe('research_cycle()', () => {
     if (r.ok) expect(r.value).toBe('no_gaps')
     const progress = events.filter((e) => e.type === 'step_progress')
     const terminations = progress
-      .map((e) =>
-        (e as Extract<EngineEvent, { type: 'step_progress' }>).payload['termination']
-      )
+      .map((e) => e.payload['termination'])
       .filter((v) => v !== undefined)
     expect(terminations).toContain('no_gaps')
   })
@@ -157,7 +154,7 @@ describe('research_cycle()', () => {
                 async () => 'done'
               ),
               max_iterations: 3,
-            }) as unknown as Step<unknown, unknown>
+            })
           ),
       },
       script_impls: {

@@ -197,7 +197,7 @@ describe('ensemble()', () => {
             ],
             mode: 'free_form',
             synthesizer: step<string, string>('merge', async (s) => s),
-          }) as unknown as Step<unknown, unknown>),
+          })),
       },
       script_impls: {
         a: async (s) => s,

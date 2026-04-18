@@ -45,7 +45,7 @@ const cases: readonly CompositeCase[] = [
         ],
         mode: 'free_form',
         synthesizer: step<string, string>('merge', async (s) => s),
-      }) as unknown as Step<unknown, unknown>,
+      }),
     register: (base) => ({
       factories: {
         ...base.factories,
@@ -58,7 +58,7 @@ const cases: readonly CompositeCase[] = [
               ],
               mode: 'free_form',
               synthesizer: step<string, string>('merge', async (s) => s),
-            }) as unknown as Step<unknown, unknown>
+            })
           ),
       },
       script_impls: {
@@ -76,7 +76,7 @@ const cases: readonly CompositeCase[] = [
         specialists: [step<string, string>('a', async (s) => s)],
         mode: 'structured',
         synthesizer: step<EnsembleProposals<string>, string>('merge', async () => 'ok'),
-      }) as unknown as Step<unknown, unknown>,
+      }),
     register: (base) => ({
       factories: {
         ...base.factories,
@@ -89,7 +89,7 @@ const cases: readonly CompositeCase[] = [
                 'merge',
                 async () => 'ok'
               ),
-            }) as unknown as Step<unknown, unknown>
+            })
           ),
       },
       script_impls: {
@@ -112,7 +112,7 @@ const cases: readonly CompositeCase[] = [
           async () => ({ verdict: 'pass' })
         ),
         max_retries: 2,
-      }) as unknown as Step<unknown, unknown>,
+      }),
     register: (base) => ({
       factories: {
         ...base.factories,
@@ -128,7 +128,7 @@ const cases: readonly CompositeCase[] = [
                 AdversarialVerdict
               >('evaluator', async () => ({ verdict: 'pass' })),
               max_retries: 2,
-            }) as unknown as Step<unknown, unknown>
+            })
           ),
       },
       script_impls: {
@@ -146,7 +146,7 @@ const cases: readonly CompositeCase[] = [
         refiner: step<string, string>('refiner', async (s) => s),
         converged: () => true,
         max_iterations: 3,
-      }) as unknown as Step<unknown, unknown>,
+      }),
     register: (base) => ({
       factories: {
         ...base.factories,
@@ -157,7 +157,7 @@ const cases: readonly CompositeCase[] = [
               refiner: step<string, string>('refiner', async (s) => s),
               converged: () => true,
               max_iterations: 3,
-            }) as unknown as Step<unknown, unknown>
+            })
           ),
       },
       script_impls: {
@@ -183,7 +183,7 @@ const cases: readonly CompositeCase[] = [
           async () => ''
         ),
         max_iterations: 2,
-      }) as unknown as Step<unknown, unknown>,
+      }),
     register: (base) => ({
       factories: {
         ...base.factories,
@@ -202,7 +202,7 @@ const cases: readonly CompositeCase[] = [
                 async () => ''
               ),
               max_iterations: 2,
-            }) as unknown as Step<unknown, unknown>
+            })
           ),
       },
       script_impls: {

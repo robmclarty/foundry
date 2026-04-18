@@ -37,7 +37,7 @@ export const build_workflow = (): Step<string, string> => {
   const worker_tag = step<AdversarialWorkerInput<string>, string>(
     'worker_tag',
     async ({ input, feedback }) =>
-      feedback ? `DRAFT(revise):${input}||${feedback}` : `DRAFT:${input}`
+      feedback !== null && feedback !== '' ? `DRAFT(revise):${input}||${feedback}` : `DRAFT:${input}`
   )
   const worker_agent = agent<string, string>({
     id: 'writer',
@@ -45,13 +45,9 @@ export const build_workflow = (): Step<string, string> => {
     model: 'mock-small',
     system: 'Draft a one-paragraph summary.',
   })
-  const worker_children: readonly Step<unknown, unknown>[] = [
-    worker_tag as Step<unknown, unknown>,
-    worker_agent as Step<unknown, unknown>,
-  ]
   const worker = sequence<AdversarialWorkerInput<string>, string>(
     'worker',
-    worker_children
+    [worker_tag, worker_agent]
   )
 
   // Evaluator: tag input with JUDGE:, ask the agent, then classify the
@@ -73,15 +69,10 @@ export const build_workflow = (): Step<string, string> => {
         ? { verdict: 'pass' }
         : { verdict: 'fail', feedback: verdict_raw.replace(/^FAIL:\s*/, '') }
   )
-  const evaluator_children: readonly Step<unknown, unknown>[] = [
-    eval_tag as Step<unknown, unknown>,
-    eval_agent as Step<unknown, unknown>,
-    eval_classify as Step<unknown, unknown>,
-  ]
   const evaluator = sequence<
     AdversarialEvaluatorInput<string, string>,
     AdversarialVerdict
-  >('evaluator', evaluator_children)
+  >('evaluator', [eval_tag, eval_agent, eval_classify])
 
   return adversarial<string, string>('reviewed_summary', {
     worker,

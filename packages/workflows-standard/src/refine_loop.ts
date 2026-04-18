@@ -56,8 +56,8 @@ export const refine_loop = <I = unknown, O = unknown>(
   id: string,
   options: RefineLoopOptions<I, O>
 ): Step<I, O> => {
-  const input_schema = (options.input_schema ?? options.initial.input_schema) as Schema<I>
-  const output_schema = (options.output_schema ?? options.initial.output_schema) as Schema<O>
+  const input_schema = options.input_schema ?? options.initial.input_schema
+  const output_schema = options.output_schema ?? options.initial.output_schema
   const self: Step<I, O> = {
     id: step_id(id),
     kind: 'composite',

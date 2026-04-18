@@ -36,12 +36,7 @@ export const build_workflow = (): Step<string, string> => {
 
   const stamp = step<string, string>('stamp', async (summary) => `SUMMARY: ${summary}`)
 
-  const children: readonly Step<unknown, unknown>[] = [
-    normalize as Step<unknown, unknown>,
-    summarize as Step<unknown, unknown>,
-    stamp as Step<unknown, unknown>,
-  ]
-  return sequence<string, string>('single_agent_demo', children)
+  return sequence<string, string>('single_agent_demo', [normalize, summarize, stamp])
 }
 
 /**

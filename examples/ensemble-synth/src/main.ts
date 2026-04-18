@@ -34,11 +34,7 @@ const prefixed_specialist = (
     model: 'mock-small',
     system: `Critique the ${id} of the draft in one sentence.`,
   })
-  const children: readonly Step<unknown, unknown>[] = [
-    tagger as Step<unknown, unknown>,
-    reviewer as Step<unknown, unknown>,
-  ]
-  return sequence<string, string>(id, children)
+  return sequence<string, string>(id, [tagger, reviewer])
 }
 
 /**
@@ -63,11 +59,7 @@ export const build_workflow = (): Step<string, string> => {
     model: 'mock-small',
     system: 'Merge the specialists\u2019 feedback into one recommendation.',
   })
-  const synthesizer_children: readonly Step<unknown, unknown>[] = [
-    synth_tagger as Step<unknown, unknown>,
-    synth_agent as Step<unknown, unknown>,
-  ]
-  const synthesizer = sequence<string, string>('synthesizer', synthesizer_children)
+  const synthesizer = sequence<string, string>('synthesizer', [synth_tagger, synth_agent])
 
   return ensemble<string, string, string>('review_panel', {
     specialists,

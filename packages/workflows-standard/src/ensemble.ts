@@ -130,14 +130,10 @@ export const ensemble = <P = unknown, O = unknown, I = unknown>(
     throw new Error(`ensemble ${id}: needs at least one specialist`)
   }
 
-  const input_schema = (options.input_schema ?? any_schema<I>(`${id}.in`)) as Schema<I>
-  const output_schema = (options.output_schema ??
-    (options.synthesizer as Step<unknown, O>).output_schema) as Schema<O>
+  const input_schema = options.input_schema ?? any_schema<I>(`${id}.in`)
+  const output_schema = options.output_schema ?? options.synthesizer.output_schema
 
-  const fanout = parallel<I>(
-    `${id}_fanout`,
-    options.specialists as readonly Step<unknown, unknown>[]
-  )
+  const fanout = parallel<I>(`${id}_fanout`, options.specialists)
 
   const self: Step<I, O> = {
     id: step_id(id),
@@ -169,19 +165,9 @@ export const ensemble = <P = unknown, O = unknown, I = unknown>(
       }
 
       if (options.mode === 'structured') {
-        return run_structured_synthesis<P, O>(
-          id,
-          options as EnsembleOptions<P, O, unknown> & EnsembleStructuredOptions<P, O>,
-          fan_result.value,
-          ctx
-        )
+        return run_structured_synthesis<P, O>(id, options, fan_result.value, ctx)
       }
-      return run_free_form_synthesis<O>(
-        id,
-        options as EnsembleOptions<unknown, O, unknown> & EnsembleFreeFormOptions<O>,
-        fan_result.value,
-        ctx
-      )
+      return run_free_form_synthesis<O>(id, options, fan_result.value, ctx)
     },
   }
   return self
@@ -189,10 +175,14 @@ export const ensemble = <P = unknown, O = unknown, I = unknown>(
 
 const run_structured_synthesis = async <P, O>(
   id: string,
-  options: EnsembleOptions<P, O, unknown> & EnsembleStructuredOptions<P, O>,
+  options: EnsembleOptions<P, O> & EnsembleStructuredOptions<P, O>,
   fan: Readonly<Record<string, Result<unknown>>>,
   ctx: Context
 ): Promise<Result<O>> => {
+  // Default validator is a documented escape hatch: when the caller omits
+  // `validate_proposal`, specialists' raw outputs are treated as `P`. The
+  // type system can't verify that — validation is the caller's contract.
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
   const validate = options.validate_proposal ?? ((v: unknown): Result<P> => ok(v as P))
   const proposals: Record<string, P> = {}
   const failures: Record<string, StepError> = {}
@@ -244,7 +234,7 @@ const run_structured_synthesis = async <P, O>(
 
 const run_free_form_synthesis = async <O>(
   id: string,
-  options: EnsembleOptions<unknown, O, unknown> & EnsembleFreeFormOptions<O>,
+  options: EnsembleOptions<unknown, O> & EnsembleFreeFormOptions<O>,
   fan: Readonly<Record<string, Result<unknown>>>,
   ctx: Context
 ): Promise<Result<O>> => {

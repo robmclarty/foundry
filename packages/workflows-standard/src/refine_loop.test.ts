@@ -10,7 +10,6 @@ import {
   ok,
   run,
   step,
-  type Step,
 } from 'foundry-core'
 import { refine_loop } from './refine_loop.ts'
 
@@ -86,7 +85,7 @@ describe('refine_loop()', () => {
               refiner: step<string, string>('refiner', async (s) => s),
               converged: () => true,
               max_iterations: 5,
-            }) as unknown as Step<unknown, unknown>
+            })
           ),
       },
       script_impls: {
