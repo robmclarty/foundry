@@ -12,7 +12,7 @@ import type {
   Result,
   Tool,
 } from 'foundry-core'
-import { harness_name as brand_harness_name, err, ok, user_aborted, provider_error } from 'foundry-core'
+import { harness_name as brand_harness_name, err, ok, safe_stringify, user_aborted, provider_error } from 'foundry-core'
 
 /**
  * Capabilities the mock declares by default. Tests override as needed.
@@ -188,25 +188,16 @@ const find_response = (
 
 const match_response = (r: MockResponse, input: unknown): boolean => {
   if (typeof r.match === 'string') {
-    return stringify(input) === r.match
+    return safe_stringify(input) === r.match
   }
   if (r.match instanceof RegExp) {
-    return r.match.test(stringify(input))
+    return r.match.test(safe_stringify(input))
   }
   return r.match(input)
 }
 
-const stringify = (v: unknown): string => {
-  if (typeof v === 'string') return v
-  try {
-    return JSON.stringify(v) ?? String(v)
-  } catch {
-    return String(v)
-  }
-}
-
 const safe_preview = (v: unknown): string => {
-  const s = stringify(v)
+  const s = safe_stringify(v)
   return s.length > 120 ? `${s.slice(0, 117)}...` : s
 }
 

@@ -7,7 +7,7 @@
 // chunk boundary without caring about decoder semantics, and lets the
 // decoder be driven by recorded fixtures without a live subprocess.
 
-import type { ProviderEvent } from 'foundry-core'
+import { parse_tagged_object, type ProviderEvent } from 'foundry-core'
 
 /**
  * State threaded through {@link feed_chunk}. Callers create one with
@@ -19,7 +19,7 @@ import type { ProviderEvent } from 'foundry-core'
  * const lines = feed_chunk(buf, Buffer.from('{"a":1}\n{"b":'))
  * // → ['{"a":1}'], buf remembers '{"b":'
  */
-export type LineBuffer = {
+type LineBuffer = {
   partial: string
 }
 
@@ -85,7 +85,7 @@ export const drain_line_buffer = (buffer: LineBuffer): string | undefined => {
  * const d = decode_line(line)
  * if (d.kind === 'fatal') return err(provider_error({ ... }))
  */
-export type LineDecode =
+type LineDecode =
   | { readonly kind: 'events'; readonly events: readonly ProviderEvent[]; readonly raw: unknown }
   | { readonly kind: 'drop'; readonly reason: string }
   | { readonly kind: 'fatal'; readonly reason: string; readonly raw: string }
@@ -110,26 +110,17 @@ export const decode_line = (line: string): LineDecode => {
     // it but name the reason.
     return { kind: 'drop', reason: `non_json_line: ${preview(trimmed)}` }
   }
-  let raw: unknown
-  try {
-    // ast-grep-ignore-next-line no-untyped-json-parse
-    raw = JSON.parse(trimmed)
-  } catch (cause) {
-    return {
-      kind: 'fatal',
-      reason: cause instanceof Error ? cause.message : String(cause),
-      raw: preview(trimmed),
+  const parsed = parse_tagged_object(trimmed)
+  switch (parsed.kind) {
+    case 'syntax_error':
+      return { kind: 'fatal', reason: parsed.message, raw: preview(trimmed) }
+    case 'shape_mismatch':
+      return { kind: 'drop', reason: `shape_mismatch: ${parsed.message}` }
+    case 'ok': {
+      const events = translate(parsed.value.type, parsed.value)
+      return { kind: 'events', events, raw: parsed.value }
     }
   }
-  if (!is_object(raw)) return { kind: 'drop', reason: 'not_object' }
-
-  const type_field = raw['type']
-  if (typeof type_field !== 'string') {
-    return { kind: 'drop', reason: 'no_type_field' }
-  }
-
-  const events = translate(type_field, raw)
-  return { kind: 'events', events, raw }
 }
 
 const translate = (type_field: string, raw: Record<string, unknown>): readonly ProviderEvent[] => {
@@ -158,38 +149,42 @@ const translate = (type_field: string, raw: Record<string, unknown>): readonly P
   }
 }
 
-const translate_assistant = (raw: Record<string, unknown>): readonly ProviderEvent[] => {
+const message_content_blocks = (raw: Record<string, unknown>): readonly Record<string, unknown>[] => {
   const message = raw['message']
   if (!is_object(message)) return []
   const content = message['content']
   if (!Array.isArray(content)) return []
+  return content.filter(is_object)
+}
+
+const block_to_assistant_event = (block: Record<string, unknown>): ProviderEvent | undefined => {
+  const block_type = block['type']
+  if (block_type === 'text') {
+    const text = typeof block['text'] === 'string' ? block['text'] : ''
+    return text.length > 0 ? { type: 'content_block_delta', text } : undefined
+  }
+  if (block_type === 'tool_use') {
+    const tool_name = typeof block['name'] === 'string' ? block['name'] : ''
+    const tool_use_id = typeof block['id'] === 'string' ? block['id'] : ''
+    return { type: 'tool_use', tool_name, tool_use_id, tool_input: block['input'] }
+  }
+  return undefined
+}
+
+const translate_assistant = (raw: Record<string, unknown>): readonly ProviderEvent[] => {
   const out: ProviderEvent[] = []
-  for (const block of content) {
-    if (!is_object(block)) continue
-    const block_type = block['type']
-    if (block_type === 'text') {
-      const text = typeof block['text'] === 'string' ? block['text'] : ''
-      if (text.length > 0) out.push({ type: 'content_block_delta', text })
-    } else if (block_type === 'tool_use') {
-      const tool_name = typeof block['name'] === 'string' ? block['name'] : ''
-      const tool_use_id = typeof block['id'] === 'string' ? block['id'] : ''
-      const tool_input = block['input']
-      out.push({ type: 'tool_use', tool_name, tool_use_id, tool_input })
-    }
+  for (const block of message_content_blocks(raw)) {
+    const event = block_to_assistant_event(block)
+    if (event) out.push(event)
   }
   return out
 }
 
+// A `user` line carries tool-result content the CLI echoes back. We
+// forward as `tool_result` so consumers of `ctx.emit` see the full loop.
 const translate_user = (raw: Record<string, unknown>): readonly ProviderEvent[] => {
-  // A `user` line carries tool-result content the CLI echoes back. We
-  // forward as `tool_result` so consumers of `ctx.emit` see the full loop.
-  const message = raw['message']
-  if (!is_object(message)) return []
-  const content = message['content']
-  if (!Array.isArray(content)) return []
   const out: ProviderEvent[] = []
-  for (const block of content) {
-    if (!is_object(block)) continue
+  for (const block of message_content_blocks(raw)) {
     if (block['type'] !== 'tool_result') continue
     const tool_use_id = typeof block['tool_use_id'] === 'string' ? block['tool_use_id'] : ''
     const result = block['content'] ?? block['result']
@@ -198,31 +193,28 @@ const translate_user = (raw: Record<string, unknown>): readonly ProviderEvent[] 
   return out
 }
 
-const translate_result = (raw: Record<string, unknown>): readonly ProviderEvent[] => {
-  // Emit `message_stop` before `usage` to match the canonical fixture shape
-  // pinned by harness-mock in Phase 1. Both events come from the same `result`
-  // line; the ordering is a convention, not a property of the CLI.
-  const events: ProviderEvent[] = []
+const message_stop_event = (raw: Record<string, unknown>): ProviderEvent => {
   const subtype = typeof raw['subtype'] === 'string' ? raw['subtype'] : undefined
-  events.push(subtype ? { type: 'message_stop', reason: subtype } : { type: 'message_stop' })
-  const usage = raw['usage']
-  if (is_object(usage)) {
-    const input_tokens = to_number(usage['input_tokens'])
-    const output_tokens = to_number(usage['output_tokens'])
-    const cost = to_number(raw['total_cost_usd'])
-    const payload: { tokens?: number; usd?: number } = {}
-    if (input_tokens !== undefined || output_tokens !== undefined) {
-      payload.tokens = (input_tokens ?? 0) + (output_tokens ?? 0)
-    }
-    if (cost !== undefined) payload.usd = cost
-    if (payload.tokens !== undefined || payload.usd !== undefined) {
-      events.push({
-        type: 'usage',
-        ...(payload.tokens !== undefined ? { tokens: payload.tokens } : {}),
-        ...(payload.usd !== undefined ? { usd: payload.usd } : {}),
-      })
-    }
+  return subtype ? { type: 'message_stop', reason: subtype } : { type: 'message_stop' }
+}
+
+const usage_event_from_result = (raw: Record<string, unknown>): ProviderEvent | undefined => {
+  const delta = extract_usage(raw)
+  if (!delta) return undefined
+  return {
+    type: 'usage',
+    ...(delta.tokens !== undefined ? { tokens: delta.tokens } : {}),
+    ...(delta.usd !== undefined ? { usd: delta.usd } : {}),
   }
+}
+
+// Emit `message_stop` before `usage` to match the canonical fixture shape
+// pinned by harness-mock in Phase 1. Both events come from the same `result`
+// line; the ordering is a convention, not a property of the CLI.
+const translate_result = (raw: Record<string, unknown>): readonly ProviderEvent[] => {
+  const events: ProviderEvent[] = [message_stop_event(raw)]
+  const usage = usage_event_from_result(raw)
+  if (usage) events.push(usage)
   return events
 }
 

@@ -13,8 +13,7 @@
     "example-adversarial-writer": "workspace:*",
     "example-ensemble-synth": "workspace:*",
     "example-single-agent": "workspace:*",
-    "foundry-core": "workspace:*",
-    "harness-mock": "workspace:*"
+    "foundry-core": "workspace:*"
   },
   "devDependencies": {
     "@repo/config": "workspace:*",

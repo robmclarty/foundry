@@ -12,6 +12,7 @@ import {
   err,
   ok,
   run,
+  safe_stringify,
   schema_violation,
   step_id,
   parallel,
@@ -251,7 +252,7 @@ const run_free_form_synthesis = async <O>(
   const entries: (readonly [string, string])[] = []
   for (const [child_id, child_result] of Object.entries(fan)) {
     if (!child_result.ok) continue
-    entries.push([child_id, stringify(child_result.value)])
+    entries.push([child_id, safe_stringify(child_result.value)])
   }
   if (entries.length === 0) {
     return err(
@@ -285,12 +286,3 @@ const run_free_form_synthesis = async <O>(
 
 const default_join = (entries: readonly (readonly [string, string])[]): string =>
   entries.map(([id, body]) => `### ${id}\n${body}`).join('\n\n')
-
-const stringify = (v: unknown): string => {
-  if (typeof v === 'string') return v
-  try {
-    return JSON.stringify(v) ?? String(v)
-  } catch {
-    return String(v)
-  }
-}

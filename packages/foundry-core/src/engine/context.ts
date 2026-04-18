@@ -15,7 +15,7 @@ import type {
   LogLevel,
   Step,
 } from '../types.ts'
-import { harness_name, provider_name, type HarnessName, type ProviderName } from '../brands.ts'
+import type { HarnessName, ProviderName } from '../brands.ts'
 import type { Harness, Provider } from '../types.ts'
 import type { Result } from '../result.ts'
 import { err, ok } from '../result.ts'
@@ -272,13 +272,3 @@ export const scope_child = (parent: Context, child_step: Pick<Step<unknown, unkn
   }
 }
 
-/**
- * Re-export brand constructors for the engine module so internal wiring
- * does not need to know where the brand helpers live. Both functions are
- * documented alongside their primary declarations in `brands.ts`.
- *
- * @example
- * const h = harness_name('mock')
- * const p = provider_name('anthropic')
- */
-export { harness_name, provider_name }

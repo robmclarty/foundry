@@ -19,7 +19,7 @@ import type { ClaudeProcess, ProcessExit, SpawnArgs, SpawnFn } from './subproces
  * @example
  * const chunks: StdoutChunk[] = ['{"type":"system"}\n', '{"type":"result"}\n']
  */
-export type StdoutChunk = string | Uint8Array
+type StdoutChunk = string | Uint8Array
 
 /**
  * Fake spawn factory recording the invocation args and returning a
@@ -34,7 +34,7 @@ export type StdoutChunk = string | Uint8Array
  * })
  * const harness = make_claude_code_harness({ spawn_fn: fake.spawn })
  */
-export type FakeSpawnScript = {
+type FakeSpawnScript = {
   readonly stdout_chunks?: readonly StdoutChunk[]
   readonly stderr_chunks?: readonly StdoutChunk[]
   readonly exit?: ProcessExit
@@ -61,7 +61,7 @@ export type FakeSpawnScript = {
  * const call = fake.calls[0]
  * expect(call.args.argv).toContain('--print')
  */
-export type FakeSpawnCall = {
+type FakeSpawnCall = {
   readonly args: SpawnArgs
   readonly stdin_writes: string[]
   readonly proc: ClaudeProcess
@@ -144,6 +144,33 @@ const build_fake_process = (args: SpawnArgs, script: FakeSpawnScript): FakeSpawn
     exit_emitter.emit('exit', exit)
   }
 
+  const push_immediate_chunks = (): void => {
+    for (const chunk of stdout_chunks) {
+      stdout.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk))
+    }
+    for (const chunk of stderr_chunks) {
+      stderr.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk))
+    }
+  }
+
+  // If a tool_result handler is registered, the harness may still
+  // push follow-up chunks synchronously from stdin writes; defer the
+  // exit one microtask so those land first.
+  const schedule_immediate_exit = (): void => {
+    if (script.respect_signals) return
+    if (has_on_tool_result) {
+      queueMicrotask(() => unref_timer(setTimeout(emit_exit, 20)))
+    } else {
+      emit_exit()
+    }
+  }
+
+  const schedule_delayed_exit = (): void => {
+    if (script.respect_signals) return
+    const trailing = chunk_delay * Math.max(stdout_chunks.length, stderr_chunks.length) + 20
+    unref_timer(setTimeout(emit_exit, trailing))
+  }
+
   // Push chunks after `startup` ms. When `chunk_delay == 0` push every
   // initial chunk synchronously in one tick — this avoids the race where
   // per-chunk setTimeouts interleave with the harness's reading and an
@@ -151,41 +178,15 @@ const build_fake_process = (args: SpawnArgs, script: FakeSpawnScript): FakeSpawn
   // delay keeps the sequential path (stall-timeout test relies on it).
   const scheduler = setTimeout(() => {
     if (chunk_delay === 0) {
-      for (const chunk of stdout_chunks) {
-        stdout.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk))
-      }
-      for (const chunk of stderr_chunks) {
-        stderr.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk))
-      }
-      if (!script.respect_signals) {
-        // If a tool_result handler is registered, the harness may still
-        // push follow-up chunks synchronously from stdin writes; defer the
-        // exit one microtask so those land first.
-        if (has_on_tool_result) {
-          queueMicrotask(() => {
-            // Give subsequent pushes a few more ticks.
-            const exit_timer = setTimeout(emit_exit, 20)
-            const maybe_unref3 = exit_timer as unknown as { unref?: () => void }
-            if (typeof maybe_unref3.unref === 'function') maybe_unref3.unref()
-          })
-        } else {
-          emit_exit()
-        }
-      }
+      push_immediate_chunks()
+      schedule_immediate_exit()
     } else {
       push_stdout_chunks(stdout_chunks, stdout, chunk_delay)
       push_stdout_chunks(stderr_chunks, stderr, chunk_delay)
-      if (!script.respect_signals) {
-        const trailing =
-          chunk_delay * Math.max(stdout_chunks.length, stderr_chunks.length) + 20
-        const exit_timer = setTimeout(emit_exit, trailing)
-        const maybe_unref2 = exit_timer as unknown as { unref?: () => void }
-        if (typeof maybe_unref2.unref === 'function') maybe_unref2.unref()
-      }
+      schedule_delayed_exit()
     }
   }, startup)
-  const maybe_unref = scheduler as unknown as { unref?: () => void }
-  if (typeof maybe_unref.unref === 'function') maybe_unref.unref()
+  unref_timer(scheduler)
 
   const kill = (signal?: NodeJS.Signals | number): boolean => {
     const sig = signal ?? 'SIGTERM'
@@ -232,6 +233,11 @@ const build_fake_process = (args: SpawnArgs, script: FakeSpawnScript): FakeSpawn
   return { args, stdin_writes, proc, signals_received }
 }
 
+const unref_timer = (t: ReturnType<typeof setTimeout>): void => {
+  const maybe_unref = t as unknown as { unref?: () => void }
+  if (typeof maybe_unref.unref === 'function') maybe_unref.unref()
+}
+
 const push_stdout_chunks = (
   chunks: readonly StdoutChunk[],
   stream: Readable,
@@ -249,8 +255,7 @@ const push_stdout_chunks = (
       () => stream.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk)),
       offset
     )
-    const maybe_unref = t as unknown as { unref?: () => void }
-    if (typeof maybe_unref.unref === 'function') maybe_unref.unref()
+    unref_timer(t)
     offset += delay_ms
   }
 }

@@ -5,7 +5,7 @@
 // package.json is asserted separately.
 
 import { describe, expect, test } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, type Dirent } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -24,19 +24,23 @@ const is_runtime_source = (name: string): boolean => {
   return true
 }
 
+const visit_entry = (dir: string, entry: Dirent, stack: string[], hits: string[]): void => {
+  const p = join(dir, entry.name)
+  if (entry.isDirectory()) {
+    if (!SKIP_DIRS.has(entry.name)) stack.push(p)
+    return
+  }
+  if (!is_runtime_source(entry.name)) return
+  if (BAD_IMPORT_RE.test(readFileSync(p, 'utf8'))) hits.push(p)
+}
+
 const collect_bad_imports = (root: string): string[] => {
   const hits: string[] = []
   const stack: string[] = [root]
   while (stack.length > 0) {
     const dir = stack.pop() as string
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const p = join(dir, entry.name)
-      if (entry.isDirectory()) {
-        if (!SKIP_DIRS.has(entry.name)) stack.push(p)
-        continue
-      }
-      if (!is_runtime_source(entry.name)) continue
-      if (BAD_IMPORT_RE.test(readFileSync(p, 'utf8'))) hits.push(p)
+      visit_entry(dir, entry, stack, hits)
     }
   }
   return hits

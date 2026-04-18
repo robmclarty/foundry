@@ -46,7 +46,6 @@ import {
   first_missing_capability,
 } from './capabilities.ts'
 import {
-  AUTH_FAILURE_SIGNATURES,
   MISSING_CLI_MESSAGE,
   NOT_LOGGED_IN_MESSAGE,
   is_auth_failure,
@@ -616,13 +615,3 @@ const safe_kill = (proc: ClaudeProcess, signal: NodeJS.Signals): void => {
     // Best-effort; if the process already exited the kill is a no-op.
   }
 }
-
-/**
- * Re-exported for the README example and for any caller who wants to see
- * the auth-failure signatures the harness matches. The constants are
- * stable across the alpha.
- *
- * @example
- * for (const sig of AUTH_FAILURE_SIGNATURES) console.log(sig)
- */
-export { AUTH_FAILURE_SIGNATURES }

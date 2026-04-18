@@ -61,6 +61,20 @@ const factory_key_for = (desc: StepDescriptor): string => {
   return desc.kind
 }
 
+type ChildrenStepConstructor = (
+  id: string,
+  steps: readonly Step<unknown, unknown>[]
+) => Step<unknown, unknown>
+
+const hydrate_children_factory =
+  (ctor: ChildrenStepConstructor): HydrationFactory =>
+  (desc, reg) => {
+    const kids = (desc.children ?? []).map((c) => hydrate(c, reg))
+    for (const r of kids) if (!r.ok) return r
+    const steps = (kids as { ok: true; value: Step<unknown, unknown> }[]).map((r) => r.value)
+    return ok(ctor(desc.id, steps))
+  }
+
 /**
  * Build a HydrationRegistry that covers every primitive in foundry-core.
  * Callers layering in additional primitives pass their own factories
@@ -77,18 +91,8 @@ export const default_hydration_registry = (
   const factories: Record<string, HydrationFactory> = {
     passthrough: (desc) => ok(passthrough(desc.id) as Step<unknown, unknown>),
     checkpoint: (desc) => ok(checkpoint(desc.id) as Step<unknown, unknown>),
-    sequence: (desc, reg) => {
-      const kids = (desc.children ?? []).map((c) => hydrate(c, reg))
-      for (const r of kids) if (!r.ok) return r
-      const steps = (kids as { ok: true; value: Step<unknown, unknown> }[]).map((r) => r.value)
-      return ok(sequence(desc.id, steps) as Step<unknown, unknown>)
-    },
-    parallel: (desc, reg) => {
-      const kids = (desc.children ?? []).map((c) => hydrate(c, reg))
-      for (const r of kids) if (!r.ok) return r
-      const steps = (kids as { ok: true; value: Step<unknown, unknown> }[]).map((r) => r.value)
-      return ok(parallel(desc.id, steps) as Step<unknown, unknown>)
-    },
+    sequence: hydrate_children_factory((id, steps) => sequence(id, steps) as Step<unknown, unknown>),
+    parallel: hydrate_children_factory((id, steps) => parallel(id, steps) as Step<unknown, unknown>),
     branch: (desc, reg) => {
       const arm_ids = ((desc.config as { arm_ids?: string[] }).arm_ids ?? []) as string[]
       const has_fallback = Boolean((desc.config as { has_fallback?: boolean }).has_fallback)

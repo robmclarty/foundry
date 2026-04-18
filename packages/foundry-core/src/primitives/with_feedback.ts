@@ -52,6 +52,13 @@ export type WithFeedbackOptions<I, O> = {
   readonly max_retries: number
   readonly input_schema?: Schema<I>
   readonly output_schema?: Schema<O>
+  /**
+   * Override the `config.primitive` tag in the descriptor and the
+   * `schema_name` in the retry-exhausted error. Used by wrappers (e.g.
+   * workflows-standard's `adversarial`) to present the same loop under a
+   * domain-specific name.
+   */
+  readonly primitive_name?: string
 }
 
 /**
@@ -73,6 +80,7 @@ export const with_feedback = <I = unknown, O = unknown>(
 ): Step<I, O> => {
   const input_schema = (options.input_schema ?? any_schema<I>(`${id}.in`)) as Schema<I>
   const output_schema = (options.output_schema ?? options.worker.output_schema) as Schema<O>
+  const primitive_name = options.primitive_name ?? 'with_feedback'
   const self: Step<I, O> = {
     id: step_id(id),
     kind: 'composite',
@@ -83,7 +91,7 @@ export const with_feedback = <I = unknown, O = unknown>(
       kind: 'composite',
       input_schema: input_schema.to_json_schema(),
       output_schema: output_schema.to_json_schema(),
-      config: { primitive: 'with_feedback', max_retries: options.max_retries },
+      config: { primitive: primitive_name, max_retries: options.max_retries },
       children: [options.worker.describe(), options.evaluator.describe()],
     }),
     run: async (input, ctx): Promise<Result<O>> => {
@@ -131,7 +139,7 @@ export const with_feedback = <I = unknown, O = unknown>(
                 kind: 'schema_violation',
                 step_id: id,
                 phase: 'run',
-                schema_name: 'with_feedback.max_retries',
+                schema_name: `${primitive_name}.max_retries`,
                 issues: [
                   {
                     path: [],

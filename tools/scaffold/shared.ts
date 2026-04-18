@@ -4,12 +4,12 @@
 // obvious; anything too clever here just moves the bug elsewhere.
 
 import { readFile, writeFile, mkdir, cp, stat, rename, readdir } from 'node:fs/promises'
-import { dirname, join, relative, resolve } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const REPO_ROOT = resolve(fileURLToPath(import.meta.url), '../../..')
 
-export const KEBAB_CASE_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
+const KEBAB_CASE_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
 
 export const assert_kebab_case = (name: string): void => {
   if (!KEBAB_CASE_PATTERN.test(name)) {
@@ -116,5 +116,3 @@ export const report_and_exit = (
   }
   process.exit(kind === 'ok' ? 0 : 1)
 }
-
-export const ROOT_TSCONFIG_DIRNAME = dirname(join(REPO_ROOT, 'tsconfig.json'))

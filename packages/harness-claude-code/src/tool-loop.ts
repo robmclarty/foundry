@@ -8,7 +8,7 @@
 // the result on its event stream; the harness does not dispatch them.
 
 import type { Context, Result, SchemaViolation, Tool } from 'foundry-core'
-import { err, ok, schema_violation } from 'foundry-core'
+import { schema_violation } from 'foundry-core'
 import { CLAUDE_CODE_BUILTIN_TOOLS } from './capabilities.ts'
 
 /**
@@ -39,7 +39,7 @@ export type ValidationIssue = {
  * const r = await dispatch_tool(evt, tools, ctx, 3)
  * if (r.kind === 'foundry_result') stdin.write(encode_tool_result(r))
  */
-export type ToolDispatch =
+type ToolDispatch =
   | {
       readonly kind: 'foundry_result'
       readonly tool_use_id: string
@@ -151,7 +151,7 @@ export const dispatch_tool = async (
  *   })
  * )
  */
-export const encode_validation_error = (violation: SchemaViolation): string =>
+const encode_validation_error = (violation: SchemaViolation): string =>
   JSON.stringify({
     kind: violation.kind,
     schema_name: violation.schema_name,
@@ -174,6 +174,43 @@ const stringify_tool_output = (value: unknown): string => {
   } catch {
     return String(value)
   }
+}
+
+type ValidationFailure = { ok: false; error: string; issues: readonly ValidationIssue[] }
+type ValidationSuccess = { ok: true; value: unknown }
+type ShallowValidation = ValidationSuccess | ValidationFailure
+
+const validation_failure = (path: readonly (string | number)[], message: string): ValidationFailure => ({
+  ok: false,
+  error: message,
+  issues: [{ path, message }],
+})
+
+const check_required_keys = (
+  input: Record<string, unknown>,
+  required: unknown
+): ValidationFailure | undefined => {
+  if (!Array.isArray(required)) return undefined
+  for (const key of required) {
+    if (typeof key !== 'string') continue
+    if (!(key in input)) return validation_failure([key], `missing required field "${key}"`)
+  }
+  return undefined
+}
+
+const validate_object = (
+  input: unknown,
+  schema: Readonly<Record<string, unknown>>
+): ValidationFailure | undefined => {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    return validation_failure([], `expected object, got ${kind_name(input)}`)
+  }
+  return check_required_keys(input as Record<string, unknown>, schema['required'])
+}
+
+const validate_primitive = (expected: 'string' | 'number', input: unknown): ValidationFailure | undefined => {
+  if (typeof input === expected) return undefined
+  return validation_failure([], `expected ${expected}, got ${kind_name(input)}`)
 }
 
 /**
@@ -200,34 +237,15 @@ const stringify_tool_output = (value: unknown): string => {
 export const shallow_validate = (
   input: unknown,
   schema: Readonly<Record<string, unknown>>
-):
-  | { ok: true; value: unknown }
-  | { ok: false; error: string; issues: readonly ValidationIssue[] } => {
+): ShallowValidation => {
   const expected_type = schema['type']
-  if (expected_type === 'object') {
-    if (typeof input !== 'object' || input === null || Array.isArray(input)) {
-      const message = `expected object, got ${kind_name(input)}`
-      return { ok: false, error: message, issues: [{ path: [], message }] }
-    }
-    const required = schema['required']
-    if (Array.isArray(required)) {
-      const in_obj = input as Record<string, unknown>
-      for (const key of required) {
-        if (typeof key !== 'string') continue
-        if (!(key in in_obj)) {
-          const message = `missing required field "${key}"`
-          return { ok: false, error: message, issues: [{ path: [key], message }] }
-        }
-      }
-    }
-  } else if (expected_type === 'string' && typeof input !== 'string') {
-    const message = `expected string, got ${kind_name(input)}`
-    return { ok: false, error: message, issues: [{ path: [], message }] }
-  } else if (expected_type === 'number' && typeof input !== 'number') {
-    const message = `expected number, got ${kind_name(input)}`
-    return { ok: false, error: message, issues: [{ path: [], message }] }
-  }
-  return { ok: true, value: input }
+  const failure =
+    expected_type === 'object'
+      ? validate_object(input, schema)
+      : expected_type === 'string' || expected_type === 'number'
+        ? validate_primitive(expected_type, input)
+        : undefined
+  return failure ?? { ok: true, value: input }
 }
 
 const kind_name = (v: unknown): string => {
@@ -289,7 +307,7 @@ export const encode_user_message = (text: string): string =>
  * tracker.record_failure('bash')
  * if (tracker.exhausted('bash')) stop()
  */
-export type MalformedTracker = {
+type MalformedTracker = {
   readonly record_failure: (tool_name: string) => void
   readonly record_success: (tool_name: string) => void
   readonly exhausted: (tool_name: string) => boolean
@@ -315,12 +333,3 @@ export const make_malformed_tracker = (ceiling: number): MalformedTracker => {
   }
 }
 
-/**
- * Re-export of `ok`/`err` so callers of the tool-loop module have the
- * Result constructors at hand without reaching into `foundry-core`
- * independently.
- *
- * @example
- * const r: Result<string> = ok('done')
- */
-export { ok, err }

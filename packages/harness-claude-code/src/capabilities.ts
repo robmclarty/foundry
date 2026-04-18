@@ -54,9 +54,36 @@ export const CLAUDE_CODE_BUILTIN_TOOLS: ReadonlySet<string> = new Set<string>([
  * @example
  * const { argv, uses_stream_input } = build_claude_invocation(exec_config)
  */
-export type ClaudeInvocation = {
+type ClaudeInvocation = {
   readonly argv: readonly string[]
   readonly uses_stream_input: boolean
+}
+
+const CAPABILITY_FLAGS: ReadonlyArray<{
+  readonly key: keyof CapabilityRequest
+  readonly flag: string
+}> = [
+  { key: 'skills', flag: '--skill' },
+  { key: 'subagents', flag: '--subagent' },
+  { key: 'mcp', flag: '--mcp-config' },
+  { key: 'named_tools', flag: '--allowed-tool' },
+]
+
+const push_capability_flags = (argv: string[], caps: CapabilityRequest | undefined): void => {
+  if (!caps) return
+  for (const { key, flag } of CAPABILITY_FLAGS) {
+    for (const value of caps[key] ?? []) argv.push(flag, value)
+  }
+}
+
+// Stream-json input is required only when foundry has to post
+// `tool_result` messages back to the CLI. Built-in named tools are
+// handled entirely by the CLI, so they do not flip this mode on.
+const push_foundry_tool_flags = (argv: string[], tools: readonly Tool[]): void => {
+  argv.push('--input-format', 'stream-json')
+  // Mirror foundry-defined tool names to --allowed-tool so the CLI's
+  // allow-list matches what the harness is prepared to dispatch.
+  for (const tool of tools) argv.push('--allowed-tool', tool.name)
 }
 
 /**
@@ -81,34 +108,11 @@ export const build_claude_invocation = (exec: AgentExecutionConfig): ClaudeInvoc
   const argv: string[] = ['--print', '--output-format', 'stream-json']
   argv.push('--model', exec.model)
   argv.push('--append-system-prompt', exec.system)
+  push_capability_flags(argv, exec.capabilities)
 
-  const caps: CapabilityRequest | undefined = exec.capabilities
-  if (caps?.skills) {
-    for (const skill of caps.skills) argv.push('--skill', skill)
-  }
-  if (caps?.subagents) {
-    for (const subagent of caps.subagents) argv.push('--subagent', subagent)
-  }
-  if (caps?.mcp) {
-    for (const mcp of caps.mcp) argv.push('--mcp-config', mcp)
-  }
-  if (caps?.named_tools) {
-    for (const tool_name of caps.named_tools) argv.push('--allowed-tool', tool_name)
-  }
-
-  const tools: readonly Tool[] | undefined = exec.tools
-  const has_foundry_tools = (tools?.length ?? 0) > 0
-  // Stream-json input is required only when foundry has to post
-  // `tool_result` messages back to the CLI. Built-in named tools are
-  // handled entirely by the CLI, so they do not flip this mode on.
-  const uses_stream_input = has_foundry_tools
-
-  if (has_foundry_tools && tools) {
-    argv.push('--input-format', 'stream-json')
-    // Mirror foundry-defined tool names to --allowed-tool so the CLI's
-    // allow-list matches what the harness is prepared to dispatch.
-    for (const tool of tools) argv.push('--allowed-tool', tool.name)
-  }
+  const tools = exec.tools
+  const uses_stream_input = (tools?.length ?? 0) > 0
+  if (uses_stream_input && tools) push_foundry_tool_flags(argv, tools)
 
   return { argv, uses_stream_input }
 }

@@ -3,11 +3,11 @@
 // would prevent rollback, the tag is refused; the failure surfaces as a
 // typed `provider_error` with `provider: 'git'`.
 
-import type { Step, StepDescriptor } from '../types.ts'
+import type { Context, Step } from '../types.ts'
 import type { Result } from '../result.ts'
 import { err, ok } from '../result.ts'
-import { step_id } from '../brands.ts'
-import { any_schema, type Schema } from '../schema/schema.ts'
+import { type Schema } from '../schema/schema.ts'
+import { make_identity_script } from './_identity_script.ts'
 
 /**
  * Create a Step that writes a git tag when it runs. Alpha's git interface
@@ -25,24 +25,14 @@ export const checkpoint = <T = unknown>(
   id: string,
   schema?: Schema<T>
 ): Step<T, T> => {
-  const s = schema ?? (any_schema<T>(`${id}.value`) as Schema<T>)
-  const self: Step<T, T> = {
-    id: step_id(id),
-    kind: 'script',
-    input_schema: s,
-    output_schema: s,
-    describe: (): StepDescriptor => ({
-      id,
-      kind: 'script',
-      input_schema: s.to_json_schema(),
-      output_schema: s.to_json_schema(),
-      config: { primitive: 'checkpoint' },
-    }),
-    run: async (input, ctx): Promise<Result<T>> => {
-      const r = await ctx.git.tag(id, `foundry checkpoint ${id}`)
-      if (!r.ok) return err(r.error)
-      return ok(input)
-    },
+  const side_effect = async (_input: T, ctx: Context): Promise<Result<void>> => {
+    const r = await ctx.git.tag(id, `foundry checkpoint ${id}`)
+    if (!r.ok) return err(r.error)
+    return ok(undefined)
   }
-  return self
+  return make_identity_script<T>(
+    schema
+      ? { id, primitive: 'checkpoint', schema, side_effect }
+      : { id, primitive: 'checkpoint', side_effect }
+  )
 }

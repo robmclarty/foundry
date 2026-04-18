@@ -58,6 +58,11 @@ export {
 // Schemas.
 export type { Schema } from './schema/schema.ts'
 export { any_schema, infer_schema, validate_input, validate_output } from './schema/schema.ts'
+export { parse_tagged_object } from './schema/parse_tagged_object.ts'
+export type { ParseTaggedObjectResult, TaggedObject } from './schema/parse_tagged_object.ts'
+
+// Utilities.
+export { safe_stringify } from './util/safe_stringify.ts'
 
 // Branded names.
 export type { HarnessName, ProviderName, StepId } from './brands.ts'
@@ -104,6 +109,7 @@ export {
   json_to_descriptor,
   yaml_to_descriptor,
 } from './serialization/yaml.ts'
+export { STEP_DESCRIPTOR_SCHEMA } from './serialization/step_descriptor_schema.ts'
 export {
   default_hydration_registry,
   hydrate,

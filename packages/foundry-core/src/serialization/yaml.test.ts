@@ -48,13 +48,23 @@ describe('yaml serialization', () => {
     expect(normalize_descriptor(parsed)).toEqual(normalize_descriptor(s.describe()))
   })
 
-  test('hydrate surfaces a SchemaViolation on an unknown kind', () => {
-    const bogus_yaml = 'id: weird\nkind: not_a_kind\nconfig:\n  primitive: totally_made_up\n'
+  test('hydrate surfaces a SchemaViolation on an unknown primitive', () => {
+    // Envelope validates — kind is 'composite' and config is an object —
+    // but `config.primitive` is unknown, so `hydrate`'s factory lookup
+    // fails and surfaces the name in a schema_violation issue.
+    const bogus_yaml = 'id: weird\nkind: composite\nconfig:\n  primitive: totally_made_up\n'
     const desc = yaml_to_descriptor(bogus_yaml)
     const h = hydrate(desc, default_hydration_registry())
     expect(h.ok).toBe(false)
     if (!h.ok && h.error.kind === 'schema_violation') {
       expect(h.error.issues[0]?.message).toMatch(/totally_made_up/)
     }
+  })
+
+  test('yaml_to_descriptor rejects a structurally invalid envelope', () => {
+    // `kind` is not one of the allowed values; the envelope schema rejects
+    // this before hydrate ever sees it.
+    const bogus_yaml = 'id: weird\nkind: not_a_kind\nconfig: {}\n'
+    expect(() => yaml_to_descriptor(bogus_yaml)).toThrow()
   })
 })

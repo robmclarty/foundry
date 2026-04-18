@@ -17,6 +17,16 @@
       "tools/*"
     ]
   },
+  "duplicates": {
+    "ignore": [
+      "**/*.test.ts",
+      "**/*.spec.ts",
+      "**/__tests__/**",
+      "examples/**",
+      "tools/scaffold/**",
+      "packages/harness-claude-code/src/test-helpers.ts"
+    ]
+  },
   "rules": {
     "unused-dependencies": "warn"
   }

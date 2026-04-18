@@ -37,7 +37,19 @@
     },
     "tools/*": {
       "entry": ["**/*.ts"],
-      "project": ["**/*.ts"]
+      "project": ["**/*.ts"],
+      "ignoreDependencies": ["@repo/config"]
+    },
+    "tools/docs-gates": {
+      "entry": ["**/*.ts"],
+      "project": ["**/*.ts"],
+      "ignoreDependencies": [
+        "@repo/config",
+        "foundry-core",
+        "harness-claude-code",
+        "harness-mock",
+        "workflows-standard"
+      ]
     }
   },
   "ignore": [
