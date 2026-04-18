@@ -4,7 +4,7 @@
 
 import { describe, expect, test } from 'vitest'
 import { make_context, run, type EngineEvent } from 'foundry-core'
-import { build_mock_harness, build_workflow } from 'example-single-agent'
+import { build_mock_harness, build_workflow, run_demo } from 'example-single-agent'
 
 describe('example-single-agent', () => {
   test('runs end-to-end against the mock harness and returns a successful result', async () => {
@@ -43,6 +43,30 @@ describe('example-single-agent', () => {
     expect(starts).toContain('summarize')
     expect(starts).toContain('stamp')
     expect(ends).toEqual(expect.arrayContaining(starts))
+  })
+
+  test('CLI output carries design-brief sigils (success path)', async () => {
+    // ANSI escape sequences are asserted as strings (not regex) so the
+    // oxlint no-control-regex rule stays clean; the sigils themselves come
+    // from the shared design-brief CLI module so a drift breaks this test.
+    const ESC = String.fromCharCode(0x1b)
+    const START_SIGIL = `${ESC}[38;2;255;107;26m\u25CF${ESC}[0m `
+    const DONE_SIGIL = `${ESC}[38;2;46;204;113m\u2713${ESC}[0m `
+    const lines: string[] = []
+    await run_demo(
+      'HELLO, Foundry!',
+      () => {
+        /* swallow events */
+      },
+      (line) => lines.push(line)
+    )
+    expect(lines).toHaveLength(2)
+    expect(
+      lines[0]?.startsWith(`${START_SIGIL}single_agent_demo:`)
+    ).toBe(true)
+    expect(
+      lines[1]?.startsWith(`${DONE_SIGIL}single_agent_demo complete:`)
+    ).toBe(true)
   })
 
   test('includes the canned provider event stream from the mock harness', async () => {

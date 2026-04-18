@@ -16,6 +16,7 @@ import {
   type Step,
 } from 'foundry-core'
 import { make_mock_harness } from 'harness-mock'
+import { sigil_line } from './sigils.ts'
 
 const MOCK_HARNESS = harness_name('mock')
 
@@ -72,8 +73,10 @@ export const build_mock_harness = () =>
  */
 export const run_demo = async (
   input = 'HELLO, Foundry!',
-  emit: (e: EngineEvent) => void = emit_jsonl
+  emit: (e: EngineEvent) => void = emit_jsonl,
+  write: (line: string) => void = (s) => process.stdout.write(`${s}\n`)
 ): Promise<void> => {
+  write(sigil_line('running', 'single_agent_demo: normalize \u2192 summarize \u2192 stamp'))
   const workflow = build_workflow()
   const ctx = make_context({
     harnesses: [build_mock_harness()],
@@ -81,9 +84,9 @@ export const run_demo = async (
   })
   const result = await run(workflow, input, ctx)
   if (result.ok) {
-    process.stdout.write(`\n[output] ${JSON.stringify(result.value)}\n`)
+    write(sigil_line('success', `single_agent_demo complete: ${result.value}`))
   } else {
-    process.stdout.write(`\n[error] ${JSON.stringify(result.error)}\n`)
+    write(sigil_line('failure', `single_agent_demo failed: ${result.error.kind}`))
     process.exitCode = 1
   }
 }

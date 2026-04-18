@@ -10,6 +10,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "example-adversarial-writer": "workspace:*",
+    "example-ensemble-synth": "workspace:*",
     "example-single-agent": "workspace:*",
     "foundry-core": "workspace:*",
     "harness-mock": "workspace:*"
