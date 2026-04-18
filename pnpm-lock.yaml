@@ -56,6 +56,9 @@ importers:
       example-ensemble-synth:
         specifier: workspace:*
         version: link:../ensemble-synth
+      example-research-cycle:
+        specifier: workspace:*
+        version: link:../research-cycle
       example-single-agent:
         specifier: workspace:*
         version: link:../single-agent
@@ -106,6 +109,34 @@ importers:
       foundry-core:
         specifier: workspace:*
         version: link:../../packages/foundry-core
+      harness-mock:
+        specifier: workspace:*
+        version: link:../../packages/harness-mock
+      workflows-standard:
+        specifier: workspace:*
+        version: link:../../packages/workflows-standard
+    devDependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@types/node':
+        specifier: ^22.19.17
+        version: 22.19.17
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.4
+        version: 4.1.4(@types/node@22.19.17)(@vitest/coverage-v8@4.1.4)(vite@8.0.8(@types/node@22.19.17)(jiti@2.6.1)(yaml@2.8.3))
+
+  examples/research-cycle:
+    dependencies:
+      foundry-core:
+        specifier: workspace:*
+        version: link:../../packages/foundry-core
+      harness-claude-code:
+        specifier: workspace:*
+        version: link:../../packages/harness-claude-code
       harness-mock:
         specifier: workspace:*
         version: link:../../packages/harness-mock

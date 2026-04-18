@@ -12,6 +12,7 @@
   "dependencies": {
     "example-adversarial-writer": "workspace:*",
     "example-ensemble-synth": "workspace:*",
+    "example-research-cycle": "workspace:*",
     "example-single-agent": "workspace:*",
     "foundry-core": "workspace:*"
   },
