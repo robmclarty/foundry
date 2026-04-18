@@ -18,6 +18,16 @@ pnpm --filter example-single-agent start
 
 This emits structured engine events on stdout and prints the final workflow output. No network I/O; the harness returns canned responses.
 
+### Against the live Claude Code CLI
+
+With the [Claude Code CLI](https://docs.claude.com/claude-code) installed and authenticated (`claude /login`):
+
+```sh
+FOUNDRY_HARNESS=claude-code pnpm --filter example-single-agent start "your text here"
+```
+
+The workflow swaps `harness-mock` for `harness-claude-code`, and the summarizer agent runs against `claude-haiku-4-5-20251001` via an OAuth'd `claude --print` subprocess. Foundry never sees the token.
+
 ## Examples
 
 1. `build_workflow()` constructs the sequence.

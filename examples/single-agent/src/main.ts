@@ -13,24 +13,38 @@ import {
   sequence,
   step,
   type EngineEvent,
+  type Harness,
+  type HarnessName,
   type Step,
 } from 'foundry-core'
+import { CLAUDE_CODE_HARNESS_NAME, make_claude_code_harness } from 'harness-claude-code'
 import { make_mock_harness } from 'harness-mock'
 import { sigil_line } from './sigils.ts'
 
 const MOCK_HARNESS = harness_name('mock')
+const MOCK_MODEL = 'mock-small'
+const CLAUDE_CODE_MODEL = 'claude-haiku-4-5-20251001'
+const USE_CLAUDE_CODE = process.env['FOUNDRY_HARNESS'] === 'claude-code'
+
+type WorkflowOptions = {
+  readonly harness?: HarnessName
+  readonly model?: string
+}
 
 /**
  * Build the workflow. Returns a Step<string, string> whose run method,
  * when invoked via the engine, executes the three child steps in order.
  */
-export const build_workflow = (): Step<string, string> => {
+export const build_workflow = (opts: WorkflowOptions = {}): Step<string, string> => {
+  const harness = opts.harness ?? MOCK_HARNESS
+  const model = opts.model ?? MOCK_MODEL
+
   const normalize = step<string, string>('normalize', async (raw) => raw.trim().toLowerCase())
 
   const summarize = agent<string, string>({
     id: 'summarize',
-    harness: MOCK_HARNESS,
-    model: 'mock-small',
+    harness,
+    model,
     system: 'Summarize the user input in one sentence.',
   })
 
@@ -72,9 +86,9 @@ export const run_demo = async (
   write: (line: string) => void = (s) => process.stdout.write(`${s}\n`)
 ): Promise<void> => {
   write(sigil_line('running', 'single_agent_demo: normalize \u2192 summarize \u2192 stamp'))
-  const workflow = build_workflow()
+  const { workflow, harness } = select_runtime()
   const ctx = make_context({
-    harnesses: [build_mock_harness()],
+    harnesses: [harness],
     emit,
   })
   const result = await run(workflow, input, ctx)
@@ -89,6 +103,17 @@ export const run_demo = async (
 const emit_jsonl = (event: EngineEvent): void => {
   process.stdout.write(`${JSON.stringify(event)}\n`)
 }
+
+const select_runtime = (): { workflow: Step<string, string>; harness: Harness } =>
+  USE_CLAUDE_CODE
+    ? {
+        workflow: build_workflow({
+          harness: CLAUDE_CODE_HARNESS_NAME,
+          model: CLAUDE_CODE_MODEL,
+        }),
+        harness: make_claude_code_harness(),
+      }
+    : { workflow: build_workflow(), harness: build_mock_harness() }
 
 // Node runs the file directly via `pnpm --filter example-single-agent start`.
 // The `process.argv[1]` check keeps vitest imports from triggering the

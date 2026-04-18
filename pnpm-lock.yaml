@@ -131,6 +131,9 @@ importers:
       foundry-core:
         specifier: workspace:*
         version: link:../../packages/foundry-core
+      harness-claude-code:
+        specifier: workspace:*
+        version: link:../../packages/harness-claude-code
       harness-mock:
         specifier: workspace:*
         version: link:../../packages/harness-mock

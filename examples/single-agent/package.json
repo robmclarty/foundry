@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "foundry-core": "workspace:*",
+    "harness-claude-code": "workspace:*",
     "harness-mock": "workspace:*"
   },
   "devDependencies": {
