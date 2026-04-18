@@ -8,7 +8,7 @@
     "research": "skipped",
     "refine": "skipped",
     "plan": "complete",
-    "build": "running"
+    "build": "complete"
   },
   "phases": [
     {
@@ -33,12 +33,12 @@
     },
     {
       "id": "03-composites-examples-and-release-gates",
-      "status": "reviewing",
+      "status": "complete",
       "checkpointTag": "ridgeline/checkpoint/alpha/03-composites-examples-and-release-gates",
-      "completionTag": null,
+      "completionTag": "ridgeline/phase/alpha/03-composites-examples-and-release-gates",
       "retries": 0,
-      "duration": null,
-      "completedAt": null,
+      "duration": 4400571,
+      "completedAt": "2026-04-18T07:02:30.933Z",
       "failedAt": null
     }
   ]
