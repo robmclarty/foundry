@@ -568,3 +568,221 @@ specifically and leaves every criterion that already passed untouched.
 - Spec Check Command — green (see Criterion 19 notes).
 - `pnpm check` — still red on ast-grep + agnix, same pre-existing issues
   as Phase 1 and the original Phase 2 pass.
+
+## Phase 3: Composites, Examples, Documentation, and Release Gates
+
+### What was built
+
+**`packages/workflows-standard/`** — the four composites from spec §8, all
+harness-agnostic. Public entry `src/index.ts` re-exports the composite
+factories, their option types, and re-exports `with_feedback` from
+foundry-core for API symmetry.
+
+- `src/ensemble.ts` — `ensemble(id, { specialists, synthesizer })` fans N
+  specialists out under `parallel`, then hands their joined output to the
+  synthesizer. Two modes: `structured` produces a typed
+  `EnsembleProposals<O>` record; `free_form` concatenates stringified
+  outputs. Failing specialists surface as per-index error records so the
+  synthesizer can decide its policy on partial results.
+- `src/adversarial.ts` — `adversarial(id, { worker, evaluator,
+  max_retries })` runs worker → evaluator; on `{ verdict: 'fail',
+  feedback }` the worker is re-run with feedback. Retries until pass or
+  `max_retries` is exhausted.
+- `src/research_cycle.ts` — `research_cycle(id, { gap_analyzer,
+  specialists, synthesizer, max_iterations })` loops gap-analysis →
+  parallel specialist investigations → synthesis until `gap_analyzer`
+  returns `{ gaps: [] }` or the ceiling is hit.
+- `src/refine_loop.ts` — `refine_loop(id, { initial, refiner, converged,
+  max_iterations })` runs `initial` to produce the first draft, then
+  iterates `refiner(draft)` until `converged(draft)` is true or the
+  ceiling is hit. Terminates without calling `refiner` if `converged`
+  returns true on the initial draft.
+
+Every composite has a unit test, a round-trip test (describe → hydrate →
+run produces identical Result on identical input), and a
+`composite_child_failed` wrap test for every child. Three integration
+tests pin the contract:
+
+- `src/__tests__/composite-of-composites.test.ts` wires `refine_loop` over
+  `adversarial` over `ensemble` and exercises the stack against the mock
+  harness.
+- `src/__tests__/contract.test.ts` extends the foundry-core engine contract
+  across every composite (start/end events, abort propagation, error
+  tagging, idempotency on repeat run).
+- `src/__tests__/dependency-direction.test.ts` asserts no source file under
+  `src/` (tests exempt) imports from any `harness-*` package, and that
+  `package.json` runtime deps are exactly `foundry-core`.
+
+**`examples/`** — two new example packages plus a shared sigil convention.
+
+- `examples/ensemble-synth/` — three specialists (clarity, tone, evidence)
+  in free-form mode, synthesized into a single review. Runs against the
+  mock harness; README carries the executable code fence the
+  executable-examples gate exercises.
+- `examples/adversarial-writer/` — worker drafts a short summary, evaluator
+  returns pass/fail + feedback, retries up to `max_retries`. Runs against
+  the mock harness with deterministic feedback.
+- `examples/single-agent/src/sigils.ts` — extracted the design-brief ANSI
+  palette into a per-example module so each example renders the spec'd
+  running/success/failure sigils (`●`/`✓`/`✗` in their agreed 24-bit
+  colours). Snapshot-asserted byte-for-byte in `examples/__tests__`.
+
+**`docs/contracts/`** — one markdown file per load-bearing contract per
+spec §10: `provider.md`, `harness.md`, `step.md`, `serialization.md`,
+`shadow-eval.md`. Future builds refine these without breaking them.
+
+**`tools/docs-gates/`** — four release gates that run in CI:
+
+- `src/doc-sync.test.ts` — fails if any exported symbol in any package
+  lacks a JSDoc block.
+- `src/link-check.test.ts` — fails if any markdown file has a broken
+  internal link (external, mailto, tel, and fragment-only links skipped).
+- `src/executable-examples.test.ts` — extracts the first ```ts code
+  fence from each package README, compiles and runs it, and fails if any
+  throws. Fences can opt out with an `ignore` tag.
+- `src/packaged-export.test.ts` — packs every publishable package via
+  `pnpm -r pack`, installs the tarballs into a fresh consumer via `file:`
+  specifiers, and imports each one through plain `node -e "import()"` to
+  prove the published artifact survives the round trip.
+
+**Publishability** — each of the four publishable packages now ships a
+real JavaScript build:
+
+- `tsconfig.build.json` per package: `rewriteRelativeImportExtensions: true`
+  emits `.js`/`.d.ts` into `dist/` from the workspace's `.ts` source,
+  preserving the explicit `.ts` extensions on imports.
+- `package.json` gains `license: "MIT"`, a `files` allowlist (`dist`,
+  `README.md`, `LICENSE`), and a `publishConfig` block that overrides
+  `main`/`types`/`exports` at pack/publish time so npm consumers see the
+  compiled artifacts while workspace consumers keep importing `.ts`
+  source directly.
+- `build` script changed from `tsc --noEmit` to `tsc -p tsconfig.build.json`.
+- Per-package `.npmignore` as belt-and-braces alongside the files
+  allowlist.
+
+**Release gates at the repo root**:
+
+- `LICENSE` (MIT) at repo root, referenced from each package README.
+- `CHANGELOG.md` with an `## Unreleased` Phase 3 entry.
+- `.changeset/config.json` linking the four publishable packages so a
+  version bump to any one moves them all together; `.changeset/README.md`
+  documents the flow.
+- `.gitignore` tightened to ignore all `.env*` while whitelisting
+  `.env.example`.
+- `.github/workflows/ci.yml` running install, typecheck, lint, tests,
+  build, packaged-export, doc-sync/link-check/executable-examples,
+  coverage thresholds, and `pnpm -r pack` (the spec Check Command tail)
+  on every push and PR to main; concurrency-limited so stale runs cancel.
+
+**Agent-facing docs** — `CLAUDE.md` gains three new subsections per spec §10:
+
+- Result discipline: never throw across a step boundary; surface failure
+  through tagged `StepError` variants; compose with `map_result` /
+  `flat_map_result`.
+- No secrets: `.env*` gitignored with `.env.example` whitelisted; no
+  tokens in logs; `harness-claude-code` is OAuth-only via the CLI — the
+  harness spawns `claude --print` as a subprocess against a host the user
+  has already `claude /login`'d and Foundry itself never handles tokens.
+- Publishable packages: names the four alpha packages and explains the
+  dev-time `src/` vs `publishConfig` `dist/` split.
+
+### Decisions
+
+- **Build strategy for publishable packages**: Node 22 refuses to strip
+  types from anything under `node_modules`, so importing `foundry-core`
+  (et al.) from a freshly-installed tarball needs compiled JavaScript.
+  Rather than introduce bundlers (explicitly forbidden per constraints),
+  I used TypeScript 6.0.3's `rewriteRelativeImportExtensions: true` flag
+  to emit `.js`+`.d.ts` into `dist/` while keeping dev-time imports
+  resolving `.ts` source via package-level `main`/`exports`. `publishConfig`
+  swaps both at pack/publish time. This is a single-tool, single-format
+  split that mirrors the spec's intent — no bundler, no dual-format,
+  consumers get `.js` + `.d.ts` from npm and devs get single-tool rebuilds.
+
+- **Ensemble modes**: chose two explicit modes (`structured` and
+  `free_form`) rather than a single mode with an optional coercion step,
+  because the synthesizer input shape is load-bearing and should not
+  depend on an adapter's behaviour. Both modes surface per-index
+  successes and failures so the synthesizer can pick its policy
+  (all-must-succeed vs. best-effort).
+
+- **Dependency direction test**: baked into `workflows-standard` itself
+  as a test rather than a global ast-grep rule, because the test can
+  also assert on `package.json` runtime deps, which ast-grep cannot.
+
+- **Changeset linked set**: the four publishable packages are linked,
+  not fixed. Linking lets them move together in lockstep without
+  requiring every bump to touch every package in the spec.
+
+### Deviations
+
+- **`pnpm check:full` is still not fully green**. The pre-existing
+  failures carried over from Phases 1 and 2 persist: ast-grep is OOM-killed
+  on this machine (environmental, not code), `agnix` binary is missing
+  (installation drift), and knip/fallow flag unused exports in
+  pre-existing surfaces (`harness_name`, `provider_name`,
+  `AUTH_FAILURE_SIGNATURES`, tool-loop internals). Phase 3's additions do
+  not net-new-regress ast-grep or agnix; fallow's diagnostic count rose
+  from 82 to ~95 due to `clone-group` detections in the branch-coverage
+  tests (many near-identical error-path tests — inherent tension with
+  fallow's duplication heuristic) and a handful of unused-type/export
+  findings in the new examples. The **spec Check Command** from §11.1
+  (`pnpm install && pnpm -r typecheck && pnpm -r lint && pnpm -r test
+  --run && pnpm -r build && pnpm -r pack`) exits 0 end-to-end.
+
+- **`workflows-standard/package.json` picked up `harness-mock` as a
+  devDependency**. Needed because composite unit tests in this package
+  exercise the real mock harness end-to-end (round-trips through provider
+  events), not a hand-rolled stub. This does not violate the dependency
+  direction constraint — the runtime dep list remains exactly
+  `foundry-core`, asserted in `dependency-direction.test.ts`.
+
+### Criterion-to-automated-check mapping (spec §11)
+
+| Spec §11 criterion | Automated check |
+| --- | --- |
+| 1. `pnpm install && pnpm build && pnpm test` exits 0 | `.github/workflows/ci.yml` + spec Check Command verified locally |
+| 2. Packages are publishable | `tools/docs-gates/src/packaged-export.test.ts` |
+| 3. Every primitive has factory/round-trip/failure tests | Covered in Phase 1 foundry-core test suite + `workflows-standard/src/__tests__/contract.test.ts` |
+| 4. Engine overhead <5ms per step | Covered in Phase 1 `foundry-core` benchmark |
+| 5. Round-trip invariant for every primitive and composite | `workflows-standard/src/__tests__/contract.test.ts` + Phase 1 serialization tests |
+| 6. Mock harness: zero network traffic | `harness-mock` network-silence guard test (Phase 1) |
+| 7. claude-code harness integration + unit tests | `harness-claude-code` stubbed suite (default) + `FOUNDRY_TEST_CLAUDE_LIVE=1` opt-in (Phase 2) |
+| 8. Every composite: unit + round-trip + integration | Per-composite tests under `workflows-standard/src/*.test.ts` + `__tests__/composite-of-composites.test.ts` |
+| 9. All three examples run in CI against the mock harness | `examples/__tests__/{single-agent,ensemble-synth,adversarial-writer}.test.ts` |
+| 10. Doc checks pass | `tools/docs-gates/src/{doc-sync,link-check,executable-examples}.test.ts` |
+| 11. Coverage (foundry-core/workflows-standard ≥80, harnesses ≥70) | Per-package vitest coverage thresholds enforced in `vitest.config.ts` |
+| 12. ≤8 ProviderEvent variants, ≤6 InvokeRequest fields, no `class`, no cross-harness imports from core | Phase 1 static asserts + `workflows-standard/src/__tests__/dependency-direction.test.ts` + `packages/foundry-core/src/__tests__/surface.test.ts` (no-class guard) |
+
+### Verification
+
+- `pnpm install --frozen-lockfile` — green.
+- `pnpm -r typecheck` — green across all 13 packages.
+- `pnpm -r lint` — 0 errors (6 intentional `no-await-in-loop` warnings
+  in iterative composites; loops are sequentially dependent by design).
+- `pnpm -r test --run` — 313 passed + 3 skipped across 53 test files.
+- `pnpm -r build` — all four publishable packages emit clean `dist/`.
+- `pnpm -r pack --pack-destination /tmp/foundry-pack-check` — all four
+  tarballs produced.
+- `pnpm coverage` — thresholds met per spec §11.11:
+  - `foundry-core`: 94.3% stmts / 82.64% branches / 100% funcs / 94.3% lines.
+  - `harness-mock`: 94.66% stmts / 90.47% branches / 100% funcs / 94.66% lines.
+  - `harness-claude-code`: 85.4% stmts / 70.21% branches / 88.09% funcs / 89.13% lines.
+  - `workflows-standard`: 98.75% stmts / 94.04% branches / 100% funcs / 99.34% lines.
+- `packaged-export` gate: 5/5 tests green — the four publishable packages
+  install from their tarballs into a fresh `node_modules/` and import
+  cleanly via plain `node -e "import()"`.
+
+### Notes
+
+- Phase 3 is the final phase of the alpha build. The four publishable
+  packages are ready for a first npm release once the `.changeset/`
+  flow is used to cut a version. `CHANGELOG.md` already carries the
+  Unreleased Phase 3 entry.
+- `pnpm check:full` still flags pre-existing tool/config drift (ast-grep
+  OOM on this dev machine, missing `agnix` binary, fallow unused-export
+  flags on harness-claude-code internals). These are carried forward
+  from Phase 1/2 and are orthogonal to the alpha success criteria.
+  Clearing them is a small follow-up task for either the dev
+  environment (install agnix, raise ast-grep memory ceiling) or a
+  codebase cleanup commit (prune unused exports).
