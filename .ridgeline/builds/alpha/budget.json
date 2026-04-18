@@ -143,7 +143,19 @@
       "cacheCreationInputTokens": 130474,
       "durationMs": 286274,
       "timestamp": "2026-04-18T05:49:10.233Z"
+    },
+    {
+      "phase": "03-composites-examples-and-release-gates",
+      "role": "builder",
+      "attempt": 0,
+      "costUsd": 31.987052749999986,
+      "inputTokens": 461,
+      "outputTokens": 215144,
+      "cacheReadInputTokens": 42688304,
+      "cacheCreationInputTokens": 691134,
+      "durationMs": 3505258,
+      "timestamp": "2026-04-18T06:47:35.705Z"
     }
   ],
-  "totalCostUsd": 72.53017914999998
+  "totalCostUsd": 104.51723189999997
 }
