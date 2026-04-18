@@ -49,8 +49,8 @@ describe('branch()', () => {
   test('round-trip is deep-equal through hydrate', () => {
     const choose = branch<number, unknown>(
       'rt',
-      [{ id: 'a', when: () => true, body: passthrough('a') }],
-      passthrough('fallback')
+      [{ id: 'a', when: () => true, body: passthrough<number>('a') }],
+      passthrough<number>('fallback')
     )
     const h = hydrate(choose.describe(), default_hydration_registry())
     expect(h.ok).toBe(true)

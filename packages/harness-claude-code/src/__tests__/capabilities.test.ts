@@ -152,7 +152,8 @@ describe('first_missing_capability', () => {
 const collect_pairs = (argv: readonly string[], flag: string): string[] => {
   const out: string[] = []
   for (let i = 0; i < argv.length - 1; i++) {
-    if (argv[i] === flag) out.push(argv[i + 1])
+    const next = argv[i + 1]
+    if (argv[i] === flag && next !== undefined) out.push(next)
   }
   return out
 }

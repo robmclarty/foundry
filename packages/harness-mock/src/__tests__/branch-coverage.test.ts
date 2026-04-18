@@ -10,7 +10,7 @@ import { make_mock_harness } from '../index.ts'
 describe('harness-mock branch coverage', () => {
   test('dynamic output function: receives input and returns the computed string', async () => {
     const h = make_mock_harness({
-      responses: [{ match: () => true, output: (i) => `echo:${String(i)}` }],
+      responses: [{ match: () => true, output: (i: unknown) => `echo:${String(i)}` }],
     })
     const ctx = make_context()
     const r = await h.execute(

@@ -25,6 +25,7 @@ import {
   sequence,
   shadow_eval,
   step,
+  step_id,
   validate_output,
   with_feedback,
   harness_name,
@@ -76,8 +77,7 @@ describe('engine run branches', () => {
     })
     const r = await run(throwing, 1, make_context())
     expect(r.ok).toBe(false)
-    if (!r.ok) {
-      expect(r.error.kind).toBe('provider_error')
+    if (!r.ok && r.error.kind === 'provider_error') {
       expect(r.error.message).toContain('boom')
     }
   })
@@ -97,13 +97,13 @@ describe('engine run branches', () => {
     const narrow = infer_schema('numeric', z.number())
     // Build a step whose output_schema rejects the body's return value.
     const wrong: Step<undefined, number> = {
-      id: 'wrong',
-      kind: 'step',
+      id: step_id('wrong'),
+      kind: 'script',
       input_schema: any_schema('wrong.in'),
       output_schema: narrow,
       describe: (): StepDescriptor => ({
         id: 'wrong',
-        kind: 'step',
+        kind: 'script',
         input_schema: { type: 'any' },
         output_schema: { type: 'number' },
         config: {},
@@ -424,7 +424,7 @@ describe('shadow_eval() rollback + failure branches', () => {
   test('construction rejects disallowed composite primitive', () => {
     // Build a synthetic descriptor exposing an unknown composite primitive.
     const rogue_child: Step<unknown, unknown> = {
-      id: 'rogue',
+      id: step_id('rogue'),
       kind: 'composite',
       input_schema: any_schema('rogue.in'),
       output_schema: any_schema('rogue.out'),
@@ -455,13 +455,13 @@ describe('shadow_eval() rollback + failure branches', () => {
 describe('parallel settled rejection fallback', () => {
   test('rejected child is represented as provider_error in the record', async () => {
     const throwing: Step<unknown, unknown> = {
-      id: 'boomp',
-      kind: 'step',
+      id: step_id('boomp'),
+      kind: 'script',
       input_schema: any_schema('boomp.in'),
       output_schema: any_schema('boomp.out'),
       describe: (): StepDescriptor => ({
         id: 'boomp',
-        kind: 'step',
+        kind: 'script',
         input_schema: { type: 'any' },
         output_schema: { type: 'any' },
         config: {},

@@ -59,6 +59,7 @@ describe('make_claude_code_harness — happy path', () => {
     await harness.execute(base_exec, obs.ctx)
 
     const call = fake.calls[0]
+    if (call === undefined) throw new Error('expected a subprocess invocation')
     expect(call.args.argv).toEqual(expect.arrayContaining(['--print', '--output-format', 'stream-json']))
     expect(call.args.cwd).toBe('/tmp/repo')
     expect(call.args.binary).toBe('claude')
@@ -179,8 +180,10 @@ describe('make_claude_code_harness — timeouts', () => {
 
   test('stall timeout fires on silence between chunks', async () => {
     const lines = [...read_fixture_chunks('basic-echo')]
+    const first = lines[0]
+    if (first === undefined) throw new Error('basic-echo fixture is empty')
     const fake = make_fake_spawn({
-      stdout_chunks: [lines[0]],
+      stdout_chunks: [first],
       respect_signals: true,
     })
     const harness = make_claude_code_harness({
@@ -285,10 +288,12 @@ describe('make_claude_code_harness — tool loop', () => {
     const repeating_tool_calls = Array.from({ length: 4 }, (_, i) =>
       `{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t${i}","name":"weather","input":{}}]}}\n`
     )
+    const first_tool_call = repeating_tool_calls[0]
+    if (first_tool_call === undefined) throw new Error('Array.from produced zero elements')
     const fake = make_fake_spawn({
       stdout_chunks: [
         '{"type":"system","subtype":"init"}\n',
-        repeating_tool_calls[0],
+        first_tool_call,
       ],
       on_tool_result: () => {
         const next = repeating_tool_calls.shift()

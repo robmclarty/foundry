@@ -22,6 +22,7 @@ describe('yaml serialization', () => {
       .split('\n')
       .filter((line) => /^[a-z_]+:/.test(line))
       .map((line) => line.split(':')[0])
+      .filter((k): k is string => k !== undefined)
     // Keys present must appear in the stable order; we compare the intersection.
     const expected_present = STABLE_DESCRIPTOR_KEYS.filter((k) => top_keys.includes(k))
     const seen_present = top_keys.filter((k) => STABLE_DESCRIPTOR_KEYS.includes(k))

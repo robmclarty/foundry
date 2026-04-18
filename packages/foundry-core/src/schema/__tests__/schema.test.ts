@@ -55,7 +55,7 @@ describe('Schema', () => {
   test('to_json_schema emits a Record with a title', () => {
     const s = infer_schema('n', z.number())
     const js = s.to_json_schema()
-    expect(js.title).toBe('n')
-    expect(js.type).toBe('number')
+    expect(js['title']).toBe('n')
+    expect(js['type']).toBe('number')
   })
 })

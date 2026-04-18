@@ -41,7 +41,7 @@ const build_mock = () =>
     name: 'mock',
     responses: [
       // Specialist responses vary by system prompt via predicate match.
-      { match: () => true, output: (input) => `echo:${String(input)}` },
+      { match: () => true, output: (input: unknown) => `echo:${String(input)}` },
     ],
   })
 
@@ -75,11 +75,11 @@ describe('ensemble()', () => {
       build_specialist('a', ''),
       build_specialist('b', ''),
     ]
-    let seen: EnsembleProposals<string> | null = null
+    const seen_ref: { value: EnsembleProposals<string> | null } = { value: null }
     const synthesizer = step<EnsembleProposals<string>, string>(
       'merge',
       async (bundle) => {
-        seen = bundle
+        seen_ref.value = bundle
         const joined = Object.entries(bundle.proposals)
           .map(([k, v]) => `${k}=${v}`)
           .join(',')
@@ -106,10 +106,10 @@ describe('ensemble()', () => {
     const r = await run(jury, 'input', ctx)
 
     expect(r.ok).toBe(true)
-    expect(seen).not.toBeNull()
-    if (seen) {
-      expect(Object.keys(seen.proposals).toSorted()).toEqual(['a', 'b'])
-      expect(Object.keys(seen.failures)).toHaveLength(0)
+    expect(seen_ref.value).not.toBeNull()
+    if (seen_ref.value) {
+      expect(Object.keys(seen_ref.value.proposals).toSorted()).toEqual(['a', 'b'])
+      expect(Object.keys(seen_ref.value.failures)).toHaveLength(0)
     }
   })
 
