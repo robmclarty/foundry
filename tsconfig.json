@@ -1,6 +1,28 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "include": [],
-  "exclude": ["**/*"],
-  "references": []
+  "extends": "./packages/config/tsconfig/base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "incremental": false,
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": [
+    "packages/*/src/**/*.ts",
+    "apps/*/src/**/*.ts",
+    "examples/*/src/**/*.ts",
+    "examples/__tests__/**/*.ts",
+    "tools/**/*.ts"
+  ],
+  "exclude": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/*.test.ts",
+    "**/*.spec.ts",
+    "tools/visual/presets/**"
+  ]
 }
