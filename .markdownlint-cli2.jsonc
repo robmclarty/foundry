@@ -14,6 +14,8 @@
     "**/.turbo/**",
     ".claude/skills/**",
     ".ridgeline/**",
+    "docs/foundry.md",
+    "docs/usage.md",
     "CHANGELOG.md"
   ]
 }
