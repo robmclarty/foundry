@@ -155,7 +155,31 @@
       "cacheCreationInputTokens": 691134,
       "durationMs": 3505258,
       "timestamp": "2026-04-18T06:47:35.705Z"
+    },
+    {
+      "phase": "03-composites-examples-and-release-gates",
+      "role": "reviewer",
+      "attempt": 0,
+      "costUsd": 4.320585249999999,
+      "inputTokens": 50,
+      "outputTokens": 15956,
+      "cacheReadInputTokens": 4946488,
+      "cacheCreationInputTokens": 185038,
+      "durationMs": 365739,
+      "timestamp": "2026-04-18T06:53:41.533Z"
+    },
+    {
+      "phase": "03-composites-examples-and-release-gates",
+      "role": "builder",
+      "attempt": 1,
+      "costUsd": 2.898553,
+      "inputTokens": 39,
+      "outputTokens": 18673,
+      "cacheReadInputTokens": 3323238,
+      "cacheCreationInputTokens": 118492,
+      "durationMs": 314779,
+      "timestamp": "2026-04-18T06:58:56.321Z"
     }
   ],
-  "totalCostUsd": 104.51723189999997
+  "totalCostUsd": 111.73637014999997
 }

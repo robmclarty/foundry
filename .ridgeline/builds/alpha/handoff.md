@@ -786,3 +786,55 @@ real JavaScript build:
   Clearing them is a small follow-up task for either the dev
   environment (install agnix, raise ast-grep memory ceiling) or a
   codebase cleanup commit (prune unused exports).
+
+## Phase 3 Retry: reviewer follow-up
+
+The reviewer flagged one criterion on the second pass. This retry
+addresses it and leaves every criterion that already passed untouched.
+
+### Criterion 9 — workflows-standard README has per-composite sections with runnable code examples
+
+- `packages/workflows-standard/README.md` rewritten to replace the
+  leftover Phase 1 shell content. The "Phase 1 ships only a re-export
+  of `with_feedback` ... The substantive composites arrive in Phase 3"
+  placeholder prose is gone. The `Examples` enumeration that called
+  composites "lands in Phase 3" is gone.
+- New section structure follows the design-brief README skeleton:
+  `Install` → `Quick start` → one `##` section per composite
+  (`ensemble`, `adversarial`, `research_cycle`, `refine_loop`,
+  `with_feedback`) → `API` → `Status` → `License`.
+- Every composite section carries a runnable ```ts fence that
+  constructs the composite end-to-end with typed worker/evaluator/
+  specialist/synthesizer steps, composes via the public factory, and
+  runs the workflow through `run(step, input, make_context())`. Six
+  `ts` fences total (one in Quick start plus one per composite),
+  covering both ensemble synthesis modes (free-form in Quick start,
+  structured in the per-composite section).
+- The executable-examples gate in `tools/docs-gates/src/executable-examples.test.ts`
+  extracts every `ts` fence and typechecks it against the workspace's
+  strict tsconfig (`strict: true`, `exactOptionalPropertyTypes: true`,
+  `noUncheckedIndexedAccess: true`). All six new fences compile
+  cleanly.
+- Each composite's fence is a realistic usage demonstration: ensemble
+  shows structured-mode validator threading failures into the `failures`
+  bucket; adversarial shows the worker/evaluator/feedback loop with a
+  non-null assertion on the retry path; research_cycle shows an
+  analyzer that names one gap per iteration and accumulates findings
+  across iterations; refine_loop shows convergence by length; with_feedback
+  shows the re-exported foundry-core primitive with its canonical
+  `{ input, feedback }` / `{ input, output }` input shapes.
+- The API section now lists every public export by name rather than
+  deferring to "arrives in Phase 3".
+
+### Verification
+
+- `pnpm --filter @tools/docs-gates exec vitest run` — 13 passed (the
+  three `executable-examples` tests, plus `doc-sync`, `link-check`,
+  `packaged-export`). The `at least one ts fence is present` test and
+  the `every ts fence typechecks or is marked ignore` test both pass
+  with the new fences.
+- `pnpm markdownlint-cli2 packages/workflows-standard/README.md` — 0
+  errors.
+- `pnpm -F workflows-standard test --run` — 40 passed across 8 test
+  files. No change to source code or tests for this package; the
+  retry touched only `README.md`.

@@ -33,7 +33,7 @@
     },
     {
       "id": "03-composites-examples-and-release-gates",
-      "status": "pending",
+      "status": "reviewing",
       "checkpointTag": "ridgeline/checkpoint/alpha/03-composites-examples-and-release-gates",
       "completionTag": null,
       "retries": 0,
