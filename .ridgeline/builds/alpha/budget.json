@@ -107,7 +107,31 @@
       "cacheCreationInputTokens": 337954,
       "durationMs": 1719522,
       "timestamp": "2026-04-18T05:25:57.191Z"
+    },
+    {
+      "phase": "02-claude-code-harness",
+      "role": "reviewer",
+      "attempt": 0,
+      "costUsd": 5.506363749999999,
+      "inputTokens": 66,
+      "outputTokens": 25123,
+      "cacheReadInputTokens": 7814403,
+      "cacheCreationInputTokens": 146317,
+      "durationMs": 487900,
+      "timestamp": "2026-04-18T05:34:05.221Z"
+    },
+    {
+      "phase": "02-claude-code-harness",
+      "role": "builder",
+      "attempt": 1,
+      "costUsd": 5.420408000000001,
+      "inputTokens": 67,
+      "outputTokens": 41909,
+      "cacheReadInputTokens": 6054374,
+      "cacheCreationInputTokens": 211464,
+      "durationMs": 618606,
+      "timestamp": "2026-04-18T05:44:23.833Z"
     }
   ],
-  "totalCostUsd": 58.48812089999999
+  "totalCostUsd": 69.41489264999998
 }

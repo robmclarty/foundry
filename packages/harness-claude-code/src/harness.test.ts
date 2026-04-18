@@ -275,7 +275,7 @@ describe('make_claude_code_harness — tool loop', () => {
     expect(stdin_writes.some((s) => s.includes('"tool_result"'))).toBe(true)
   })
 
-  test('malformed-args retry exhausts and surfaces provider_error', async () => {
+  test('malformed-args retry exhausts and surfaces schema_violation', async () => {
     const weather: Tool = {
       name: 'weather',
       description: 'looks up weather',
@@ -307,12 +307,60 @@ describe('make_claude_code_harness — tool loop', () => {
 
     expect(r.ok).toBe(false)
     if (!r.ok) {
-      expect(r.error.kind).toBe('provider_error')
-      if (r.error.kind === 'provider_error') {
-        expect(r.error.message).toContain('weather')
-        expect(r.error.message).toContain('giving up')
+      expect(r.error.kind).toBe('schema_violation')
+      if (r.error.kind === 'schema_violation') {
+        expect(r.error.schema_name).toBe('weather.input')
+        expect(r.error.issues.length).toBeGreaterThan(0)
+        expect(r.error.issues[0]?.message).toContain('city')
+        expect(r.error.issues[0]?.path).toEqual(['city'])
       }
     }
+  })
+
+  test('tool_result posted to the CLI embeds a schema_violation cause', async () => {
+    const weather: Tool = {
+      name: 'weather',
+      description: 'looks up weather',
+      input_schema: { type: 'object', required: ['city'] },
+      run: async () => ok('sunny'),
+    }
+    const fake = make_fake_spawn({
+      stdout_chunks: [
+        '{"type":"system","subtype":"init"}\n',
+        '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"weather","input":{}}]}}\n',
+      ],
+      // After the malformed tool_result goes in, the model corrects itself and
+      // ends the turn. This lets us inspect what the CLI was handed.
+      on_tool_result: () => [
+        '{"type":"assistant","message":{"content":[{"type":"text","text":"bye"}]}}\n',
+        '{"type":"result","subtype":"end_turn","result":"bye","usage":{"input_tokens":1,"output_tokens":1}}\n',
+      ],
+    })
+    const harness = make_claude_code_harness({
+      spawn_fn: fake.spawn,
+      malformed_tool_ceiling: 5,
+    })
+    const obs = observe()
+
+    const r = await harness.execute({ ...base_exec, tools: [weather] }, obs.ctx)
+
+    expect(r.ok).toBe(true)
+    const stdin_writes = fake.calls[0]?.stdin_writes ?? []
+    const tool_result_write = stdin_writes.find((w) => w.includes('"tool_result"'))
+    expect(tool_result_write).toBeDefined()
+    const parsed = JSON.parse(tool_result_write as string) as {
+      message: { content: readonly { content: string; is_error?: boolean }[] }
+    }
+    const body = parsed.message.content[0]?.content as string
+    const cause = JSON.parse(body) as {
+      kind: string
+      schema_name: string
+      issues: readonly { path: readonly string[]; message: string }[]
+    }
+    expect(cause.kind).toBe('schema_violation')
+    expect(cause.schema_name).toBe('weather.input')
+    expect(cause.issues[0]?.path).toEqual(['city'])
+    expect(parsed.message.content[0]?.is_error).toBe(true)
   })
 
   test('passes through built-in named tools without foundry-side wrapping', async () => {

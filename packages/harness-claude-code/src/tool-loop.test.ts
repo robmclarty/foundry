@@ -66,7 +66,11 @@ describe('dispatch_tool', () => {
     expect(d.kind).toBe('foundry_result')
     if (d.kind === 'foundry_result') {
       expect(d.is_error).toBe(true)
-      expect(d.content).toContain('missing required field')
+      expect(d.validation_issues).toBeDefined()
+      expect(d.validation_issues?.[0]?.path).toEqual(['city'])
+      const cause = JSON.parse(d.content) as { kind: string; schema_name: string }
+      expect(cause.kind).toBe('schema_violation')
+      expect(cause.schema_name).toBe('weather.input')
     }
   })
 

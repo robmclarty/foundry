@@ -23,7 +23,7 @@
     },
     {
       "id": "02-claude-code-harness",
-      "status": "pending",
+      "status": "reviewing",
       "checkpointTag": "ridgeline/checkpoint/alpha/02-claude-code-harness",
       "completionTag": null,
       "retries": 0,

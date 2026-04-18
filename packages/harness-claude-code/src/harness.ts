@@ -35,6 +35,7 @@ import {
   harness_unavailable,
   ok,
   provider_error,
+  schema_violation,
   timeout,
   user_aborted,
 } from 'foundry-core'
@@ -71,6 +72,7 @@ import {
   encode_tool_result_message,
   encode_user_message,
   make_malformed_tracker,
+  type ValidationIssue,
 } from './tool-loop.ts'
 
 const DEFAULT_STARTUP_TIMEOUT_MS = 15_000
@@ -311,6 +313,7 @@ const consume_stream = async (sc: StreamContext): Promise<StreamOutcome> => {
   const state: StreamState = {
     final_text: undefined,
     fatal_reason: undefined,
+    fatal_validation: undefined,
     saw_first_chunk: false,
     last_activity: Date.now(),
     aborted_by_budget: false,
@@ -386,6 +389,13 @@ const consume_stream = async (sc: StreamContext): Promise<StreamOutcome> => {
 type StreamState = {
   final_text: string | undefined
   fatal_reason: string | undefined
+  fatal_validation:
+    | {
+        readonly tool_name: string
+        readonly schema_name: string
+        readonly issues: readonly ValidationIssue[]
+      }
+    | undefined
   saw_first_chunk: boolean
   last_activity: number
   aborted_by_budget: boolean
@@ -433,6 +443,16 @@ const handle_tool_use = async (
   if (dispatch.kind === 'builtin') return false
   if (dispatch.is_error) {
     malformed.record_failure(event.tool_name)
+    if (dispatch.validation_issues && dispatch.validation_issues.length > 0) {
+      // Remember the most recent schema rejection so if the retry ceiling is
+      // reached we can surface a SchemaViolation rather than a plain
+      // provider_error.
+      state.fatal_validation = {
+        tool_name: event.tool_name,
+        schema_name: `${event.tool_name}.input`,
+        issues: dispatch.validation_issues,
+      }
+    }
     if (malformed.exhausted(event.tool_name)) {
       state.fatal_reason = `tool "${event.tool_name}" rejected arguments ${malformed.failures(
         event.tool_name
@@ -442,6 +462,7 @@ const handle_tool_use = async (
     }
   } else {
     malformed.record_success(event.tool_name)
+    state.fatal_validation = undefined
   }
   try {
     proc.stdin.write(
@@ -514,6 +535,22 @@ const classify_outcome = (ci: ClassifyInput): StreamOutcome => {
     }
   }
   if (state.fatal_reason) {
+    // When the fatal reason was repeated tool-input mismatches, surface a
+    // SchemaViolation so callers can pattern-match on `kind === 'schema_violation'`
+    // and know the model could not satisfy a tool's input schema.
+    if (state.fatal_validation) {
+      return {
+        ...base,
+        result: err(
+          schema_violation({
+            step_id: exec.agent_id,
+            phase: 'run',
+            schema_name: state.fatal_validation.schema_name,
+            issues: state.fatal_validation.issues,
+          })
+        ),
+      }
+    }
     return {
       ...base,
       result: err(

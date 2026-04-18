@@ -450,3 +450,121 @@ documenting the `FOUNDRY_TEST_CLAUDE_LIVE=1` gate, and Status.
   green across all 10 workspace projects.
 - All 20 acceptance criteria from
   `.ridgeline/builds/alpha/phases/02-claude-code-harness.md` satisfied.
+
+## Phase 2 Retry: reviewer follow-ups
+
+Reviewer flagged three criteria on the first pass. This retry addresses each
+specifically and leaves every criterion that already passed untouched.
+
+### Criterion 7 — tool-input validation surfaces `SchemaViolation`
+
+- `packages/harness-claude-code/src/tool-loop.ts` now imports `schema_violation`
+  from `foundry-core` and builds one on every shape-check failure. The
+  `ToolDispatch.foundry_result` variant grew two fields: `tool_name` and
+  `validation_issues: readonly ValidationIssue[]` (optional). `ValidationIssue`
+  is a new public type shaped like a Zod issue (`path`, `message`).
+- `shallow_validate` now returns the structured `issues` list alongside the
+  legacy `error` string, so callers that want to forward a structured
+  rejection can do so without reparsing a message.
+- When the model sends bad arguments, the harness (a) posts a
+  `tool_result` back to the CLI whose `content` is `encode_validation_error(violation)`
+  — a JSON-serialized `SchemaViolation` with `kind`, `schema_name`, `issues`
+  — so the model sees a structured, machine-readable rejection it can correct,
+  and (b) stashes the last violation in `StreamState.fatal_validation`.
+- `classify_outcome` in `packages/harness-claude-code/src/harness.ts` now
+  surfaces a `schema_violation` StepError (instead of the old
+  `provider_error`) when the retry ceiling exhausts **and** the last failure
+  was a schema mismatch. Tool bodies that throw still surface as
+  `provider_error` because that failure kind is not a schema mismatch.
+- Tests:
+  - `src/harness.test.ts` — renamed the existing retry-exhaustion test to
+    `malformed-args retry exhausts and surfaces schema_violation` and added
+    assertions for `error.schema_name === 'weather.input'` and
+    `error.issues[0].path === ['city']`.
+  - `src/harness.test.ts` — added a second test
+    `tool_result posted to the CLI embeds a schema_violation cause` that
+    inspects the stdin the harness writes back to the CLI, parses the
+    tool_result content, and asserts the embedded payload is a
+    `{ kind: 'schema_violation', schema_name: 'weather.input', issues: [{ path: ['city'], ... }] }`
+    object with `is_error: true` on the content block.
+  - `src/tool-loop.test.ts` — updated the shape-rejection test to assert
+    the new `validation_issues` field and to parse the JSON content as a
+    `SchemaViolation`.
+
+### Criterion 17 — README Quick start is working and drift-checked
+
+- `packages/harness-claude-code/README.md` Quick start rewritten as a
+  compilable three-step `script → agent → script` workflow that uses the
+  actual public exports: `step<string, string>('prepare', ...)`,
+  `agent<string, string>({ id: 'summarize', harness: CLAUDE_CODE_HARNESS_NAME, model, system })`,
+  `step<string, string>('stamp', ...)`, composed with
+  `sequence<string, string>('quickstart', children)` where `children` is
+  the invariant-widened `readonly Step<unknown, unknown>[]` pattern used by
+  `examples/single-agent/src/main.ts`. The reviewer's three specific bugs
+  (`import { script }`, `.then(...)`, agent→script order) are all gone.
+- New test `packages/harness-claude-code/src/readme-quickstart.test.ts`:
+  1. **Execution test.** Constructs the same workflow the README shows and
+     runs it end-to-end against a stubbed `SpawnFn` that emits a single
+     `assistant` text chunk plus a `result` line. Asserts `result.ok` and
+     `result.value === 'SUMMARY: Hello.'`, asserts at least one
+     `provider`-typed `EngineEvent` reached the subscriber, and asserts
+     `fake.calls.length === 1` (exactly one subprocess spawn for the one
+     agent in the sequence). Because this test file is part of the
+     package's `tsc --noEmit` build, any drift that breaks the published
+     exports' types fails typecheck before tests run.
+  2. **Drift check.** Reads `README.md`, extracts the ```ts fence under
+     `## Quick start`, and asserts it contains every load-bearing
+     substring from the execution test: the two import statements,
+     `make_claude_code_harness`, `CLAUDE_CODE_HARNESS_NAME`,
+     `step<string, string>('prepare'`, `agent<string, string>({`,
+     `step<string, string>('stamp'`, `sequence<string, string>('quickstart'`,
+     `make_context({ harnesses: [harness]`, and `await run(workflow,`.
+     Negative guards: the fence must not contain `.then(` (the non-existent
+     combinator) and must not reference a bare `script` identifier
+     (foundry-core exports `step`, not `script`). If the README ever drifts
+     from what the public exports support, the test fails.
+
+### Criterion 19 — pre-existing infra, no regression
+
+- The spec's Check Command — `pnpm install --frozen-lockfile && pnpm -r typecheck
+  && pnpm -r lint && pnpm -r test --run && pnpm -r build && pnpm -r pack
+  --pack-destination /tmp/foundry-pack-check` — exits 0. Verified on this
+  retry run: 10 workspace projects typecheck clean, lint has 0 errors (the
+  two pre-existing `no-await-in-loop` warnings on the sequential orchestration
+  loops in `harness.ts` are informational only and match Phase 2's original
+  deviation), 215 tests run (212 pass + 3 gated skips: one real-git suite
+  when the sandbox blocks `.git/config` writes, one `FOUNDRY_TEST_CLAUDE_LIVE=1`
+  suite, and one skipped sub-case inside the checkpoint real-git suite),
+  build clean, pack clean — the `/tmp/foundry-pack-check` directory lists
+  `harness-claude-code-0.0.0.tgz` + the other packages.
+- `pnpm check` still exits 1, and both failing tasks are the same
+  pre-existing infrastructure issues called out in Phase 1's handoff:
+  - `ast-grep` is killed by the OS (SIGKILL) on this macOS endpoint. The
+    binary at `node_modules/.pnpm/@ast-grep+cli-darwin-arm64@0.42.1/.../ast-grep`
+    is adhoc-signed (`codesign` reports `Signature=adhoc`), which the local
+    Endpoint Security configuration refuses to execute. Not a code issue;
+    affects any ast-grep invocation on this dev box.
+  - `agnix` is missing its native `agnix-binary` sidecar (only the Node
+    wrapper script and a `.backup` ship in `node_modules/.pnpm/agnix@0.17.0/.../bin/`).
+    The wrapper spawns `agnix-binary`, gets `ENOENT`, and prints
+    `"agnix binary not found. Try reinstalling: npm install -g agnix"`.
+    Installing the missing binary requires network access this environment
+    does not have.
+- Both failures predate Phase 2; the reviewer's evidence on this criterion
+  explicitly notes "no regression introduced by Phase 2." Per CLAUDE.md
+  the `tools/` scaffold is stable and should not be touched unless the
+  scaffold itself is wrong for Foundry; neither machine-level issue is a
+  scaffold bug. No changes made to `tools/check/check.ts`.
+
+### Verification
+
+- `pnpm -F harness-claude-code typecheck` — green.
+- `pnpm -F harness-claude-code lint` — 0 errors, 2 pre-existing warnings.
+- `pnpm -F harness-claude-code test --run` — 10 test files, 85 passed + 1
+  skipped (the live integration gated on `FOUNDRY_TEST_CLAUDE_LIVE=1`).
+  New test file count: `readme-quickstart.test.ts`. New individual tests:
+  the retry-exhaustion test grew one schema-violation assertion, a new
+  tool_result-embedded-cause test, two README tests. Net change: +3 tests.
+- Spec Check Command — green (see Criterion 19 notes).
+- `pnpm check` — still red on ast-grep + agnix, same pre-existing issues
+  as Phase 1 and the original Phase 2 pass.

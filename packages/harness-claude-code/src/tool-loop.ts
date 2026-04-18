@@ -7,14 +7,33 @@
 // through the CLI without a foundry-side implementation: the CLI reports
 // the result on its event stream; the harness does not dispatch them.
 
-import type { Context, Result, Tool } from 'foundry-core'
-import { err, ok } from 'foundry-core'
+import type { Context, Result, SchemaViolation, Tool } from 'foundry-core'
+import { err, ok, schema_violation } from 'foundry-core'
 import { CLAUDE_CODE_BUILTIN_TOOLS } from './capabilities.ts'
+
+/**
+ * Issues produced by {@link shallow_validate} on a mismatch. Each issue
+ * names the path into the input that failed and a human-readable reason.
+ * Modelled after Zod's issue shape so the harness can hand them directly
+ * to foundry-core's `schema_violation` constructor.
+ *
+ * @example
+ * const issues: readonly ValidationIssue[] = [
+ *   { path: ['city'], message: 'missing required field "city"' },
+ * ]
+ */
+export type ValidationIssue = {
+  readonly path: readonly (string | number)[]
+  readonly message: string
+}
 
 /**
  * Outcome of dispatching one `tool_use` event. Either the foundry-defined
  * tool ran and produced a stringified result to post back, or we recognised
- * the tool as built-in and deferred to the CLI, or the call failed.
+ * the tool as built-in and deferred to the CLI, or the call failed. When
+ * `is_error` is set and the cause was an input-schema mismatch, the
+ * `validation_issues` field carries the structured rejection so the harness
+ * can surface a `SchemaViolation` on retry exhaustion.
  *
  * @example
  * const r = await dispatch_tool(evt, tools, ctx, 3)
@@ -24,8 +43,10 @@ export type ToolDispatch =
   | {
       readonly kind: 'foundry_result'
       readonly tool_use_id: string
+      readonly tool_name: string
       readonly content: string
       readonly is_error: boolean
+      readonly validation_issues?: readonly ValidationIssue[]
     }
   | { readonly kind: 'builtin'; readonly tool_name: string }
   | { readonly kind: 'fatal'; readonly reason: string }
@@ -62,11 +83,25 @@ export const dispatch_tool = async (
   }
   const validated = shallow_validate(event.tool_input, tool.input_schema)
   if (!validated.ok) {
+    // Build a foundry-core SchemaViolation and embed it as the cause the CLI
+    // sees (so the model gets a structured rejection it can read) while the
+    // harness holds onto the structured `validation_issues` for the retry
+    // ceiling — on exhaustion it surfaces the violation as the turn's
+    // StepError, not a plain provider_error.
+    const issues = validated.issues
+    const violation = schema_violation({
+      step_id: event.tool_name,
+      phase: 'input_validation',
+      schema_name: tool_schema_name(event.tool_name, tool.input_schema),
+      issues,
+    })
     return {
       kind: 'foundry_result',
       tool_use_id: event.tool_use_id,
-      content: `error: ${validated.error}`,
+      tool_name: event.tool_name,
+      content: encode_validation_error(violation),
       is_error: true,
+      validation_issues: issues,
     }
   }
   let run_result: Result<unknown>
@@ -77,6 +112,7 @@ export const dispatch_tool = async (
     return {
       kind: 'foundry_result',
       tool_use_id: event.tool_use_id,
+      tool_name: event.tool_name,
       content: `error: tool "${event.tool_name}" threw: ${message}`,
       is_error: true,
     }
@@ -85,6 +121,7 @@ export const dispatch_tool = async (
     return {
       kind: 'foundry_result',
       tool_use_id: event.tool_use_id,
+      tool_name: event.tool_name,
       content: `error: tool "${event.tool_name}" returned ${run_result.error.kind}`,
       is_error: true,
     }
@@ -92,9 +129,42 @@ export const dispatch_tool = async (
   return {
     kind: 'foundry_result',
     tool_use_id: event.tool_use_id,
+    tool_name: event.tool_name,
     content: stringify_tool_output(run_result.value),
     is_error: false,
   }
+}
+
+/**
+ * Encode a {@link SchemaViolation} as a JSON string suitable for a CLI
+ * `tool_result` content block. The model sees a structured payload it can
+ * parse and correct; the harness can also round-trip the same string back
+ * into an `issues` list on retry exhaustion.
+ *
+ * @example
+ * const body = encode_validation_error(
+ *   schema_violation({
+ *     step_id: 'weather',
+ *     phase: 'input_validation',
+ *     schema_name: 'weather.input',
+ *     issues: [{ path: ['city'], message: 'missing required field "city"' }],
+ *   })
+ * )
+ */
+export const encode_validation_error = (violation: SchemaViolation): string =>
+  JSON.stringify({
+    kind: violation.kind,
+    schema_name: violation.schema_name,
+    issues: violation.issues,
+  })
+
+const tool_schema_name = (
+  tool_name: string,
+  schema: Readonly<Record<string, unknown>>
+): string => {
+  const declared = schema['title']
+  if (typeof declared === 'string' && declared.length > 0) return declared
+  return `${tool_name}.input`
 }
 
 const stringify_tool_output = (value: unknown): string => {
@@ -115,6 +185,11 @@ const stringify_tool_output = (value: unknown): string => {
  * "model sent garbage" case and count it toward the malformed-args retry
  * budget.
  *
+ * On a mismatch the returned record carries both a human-readable `error`
+ * string and a structured `issues` list. Callers that only want to log
+ * use `error`; callers that want to forward the rejection as a
+ * `SchemaViolation` use `issues` directly.
+ *
  * @example
  * const v = shallow_validate(
  *   { n: 1 },
@@ -125,11 +200,14 @@ const stringify_tool_output = (value: unknown): string => {
 export const shallow_validate = (
   input: unknown,
   schema: Readonly<Record<string, unknown>>
-): { ok: true; value: unknown } | { ok: false; error: string } => {
+):
+  | { ok: true; value: unknown }
+  | { ok: false; error: string; issues: readonly ValidationIssue[] } => {
   const expected_type = schema['type']
   if (expected_type === 'object') {
     if (typeof input !== 'object' || input === null || Array.isArray(input)) {
-      return { ok: false, error: `expected object, got ${kind_name(input)}` }
+      const message = `expected object, got ${kind_name(input)}`
+      return { ok: false, error: message, issues: [{ path: [], message }] }
     }
     const required = schema['required']
     if (Array.isArray(required)) {
@@ -137,14 +215,17 @@ export const shallow_validate = (
       for (const key of required) {
         if (typeof key !== 'string') continue
         if (!(key in in_obj)) {
-          return { ok: false, error: `missing required field "${key}"` }
+          const message = `missing required field "${key}"`
+          return { ok: false, error: message, issues: [{ path: [key], message }] }
         }
       }
     }
   } else if (expected_type === 'string' && typeof input !== 'string') {
-    return { ok: false, error: `expected string, got ${kind_name(input)}` }
+    const message = `expected string, got ${kind_name(input)}`
+    return { ok: false, error: message, issues: [{ path: [], message }] }
   } else if (expected_type === 'number' && typeof input !== 'number') {
-    return { ok: false, error: `expected number, got ${kind_name(input)}` }
+    const message = `expected number, got ${kind_name(input)}`
+    return { ok: false, error: message, issues: [{ path: [], message }] }
   }
   return { ok: true, value: input }
 }

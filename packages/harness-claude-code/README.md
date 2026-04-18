@@ -16,31 +16,41 @@ Prerequisites:
 
 ## Quick start
 
+A three-step workflow: trim the input (script) → summarize via Claude (agent) → stamp a prefix (script). This is the same example that runs in `src/readme-quickstart.test.ts` against a stubbed subprocess, so if the code below ever drifts from what the published exports support, the test fails.
+
 ```ts
-import { agent, make_context, run, harness_name, script } from 'foundry-core'
+import {
+  agent,
+  make_context,
+  run,
+  sequence,
+  step,
+  type Step,
+} from 'foundry-core'
 import { make_claude_code_harness, CLAUDE_CODE_HARNESS_NAME } from 'harness-claude-code'
 
-const harness = make_claude_code_harness()
+const prepare = step<string, string>('prepare', async (raw) => raw.trim())
 
-const summarize = agent({
+const summarize = agent<string, string>({
   id: 'summarize',
   harness: CLAUDE_CODE_HARNESS_NAME,
   model: 'claude-haiku-4-5-20251001',
-  system: 'Summarize the input in one sentence.',
+  system: 'Summarize the user input in one sentence.',
 })
 
-const wrap = script({
-  id: 'wrap',
-  run: (s: string) => `Summary: ${s}`,
-})
+const stamp = step<string, string>('stamp', async (summary) => `SUMMARY: ${summary}`)
 
-const workflow = summarize.then(wrap)
+const children: readonly Step<unknown, unknown>[] = [
+  prepare as Step<unknown, unknown>,
+  summarize as Step<unknown, unknown>,
+  stamp as Step<unknown, unknown>,
+]
+const workflow = sequence<string, string>('quickstart', children)
 
+const harness = make_claude_code_harness()
 const ctx = make_context({ harnesses: [harness] })
-const result = await run(workflow, 'hello world, this is a long document...', ctx)
+const result = await run(workflow, 'hello world, a long document...', ctx)
 ```
-
-The workflow above is exercised end-to-end as an automated test (live-gated) in `src/live.test.ts`.
 
 ## Examples
 
