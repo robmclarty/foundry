@@ -76,6 +76,16 @@ const TASKS: readonly check_task[] = [
     quiet_on_success: true,
   },
   {
+    // Verifies the ast-grep rule corpus itself: every rule under
+    // tools/ast-grep/rules/ has a paired snapshot test that still matches.
+    // Fast (<1s) and catches "rule refactor silently breaks" regressions.
+    name: 'ast-grep-test',
+    cmd: 'pnpm',
+    args: ['-s', 'exec', 'ast-grep', 'test'],
+    required_in: ['fast', 'full'],
+    quiet_on_success: true,
+  },
+  {
     name: 'agnix',
     cmd: 'pnpm',
     args: ['-s', 'exec', 'agnix', '.', '--format', 'json'],
