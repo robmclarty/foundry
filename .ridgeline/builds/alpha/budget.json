@@ -1,0 +1,53 @@
+{
+  "entries": [
+    {
+      "phase": "plan",
+      "role": "specialist",
+      "attempt": 0,
+      "costUsd": 0.59383525,
+      "inputTokens": 7,
+      "outputTokens": 9007,
+      "cacheReadInputTokens": 43888,
+      "cacheCreationInputTokens": 52905,
+      "durationMs": 147621,
+      "timestamp": "2026-04-18T03:45:34.195Z"
+    },
+    {
+      "phase": "plan",
+      "role": "specialist",
+      "attempt": 1,
+      "costUsd": 0.8118234999999999,
+      "inputTokens": 7,
+      "outputTokens": 16022,
+      "cacheReadInputTokens": 43882,
+      "cacheCreationInputTokens": 59726,
+      "durationMs": 248355,
+      "timestamp": "2026-04-18T03:45:34.196Z"
+    },
+    {
+      "phase": "plan",
+      "role": "specialist",
+      "attempt": 2,
+      "costUsd": 0.5341325,
+      "inputTokens": 7,
+      "outputTokens": 9721,
+      "cacheReadInputTokens": 57995,
+      "cacheCreationInputTokens": 39368,
+      "durationMs": 160333,
+      "timestamp": "2026-04-18T03:45:34.197Z"
+    },
+    {
+      "phase": "plan",
+      "role": "synthesizer",
+      "attempt": 0,
+      "costUsd": 1.1225795,
+      "inputTokens": 11,
+      "outputTokens": 15096,
+      "cacheReadInputTokens": 365677,
+      "cacheCreationInputTokens": 84512,
+      "durationMs": 252335,
+      "timestamp": "2026-04-18T03:45:34.197Z"
+    }
+  ],
+  "totalCostUsd": 3.06237075
+}

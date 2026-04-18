@@ -1,0 +1,45 @@
+{
+  "buildName": "alpha",
+  "startedAt": "2026-04-18T03:47:22.555Z",
+  "pipeline": {
+    "shape": "pending",
+    "design": "skipped",
+    "spec": "pending",
+    "research": "skipped",
+    "refine": "skipped",
+    "plan": "complete",
+    "build": "running"
+  },
+  "phases": [
+    {
+      "id": "01-runnable-core",
+      "status": "pending",
+      "checkpointTag": "ridgeline/checkpoint/alpha/01-runnable-core",
+      "completionTag": null,
+      "retries": 0,
+      "duration": null,
+      "completedAt": null,
+      "failedAt": null
+    },
+    {
+      "id": "02-claude-code-harness",
+      "status": "pending",
+      "checkpointTag": "ridgeline/checkpoint/alpha/02-claude-code-harness",
+      "completionTag": null,
+      "retries": 0,
+      "duration": null,
+      "completedAt": null,
+      "failedAt": null
+    },
+    {
+      "id": "03-composites-examples-and-release-gates",
+      "status": "pending",
+      "checkpointTag": "ridgeline/checkpoint/alpha/03-composites-examples-and-release-gates",
+      "completionTag": null,
+      "retries": 0,
+      "duration": null,
+      "completedAt": null,
+      "failedAt": null
+    }
+  ]
+}
