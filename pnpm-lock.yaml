@@ -48,7 +48,121 @@ importers:
         specifier: 4.1.4
         version: 4.1.4(@types/node@22.19.17)(@vitest/coverage-v8@4.1.4)(vite@8.0.8(@types/node@22.19.17)(jiti@2.6.1)(yaml@2.8.3))
 
+  examples/__tests__:
+    dependencies:
+      example-single-agent:
+        specifier: workspace:*
+        version: link:../single-agent
+      foundry-core:
+        specifier: workspace:*
+        version: link:../../packages/foundry-core
+      harness-mock:
+        specifier: workspace:*
+        version: link:../../packages/harness-mock
+    devDependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@types/node':
+        specifier: ^22.19.17
+        version: 22.19.17
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.4
+        version: 4.1.4(@types/node@22.19.17)(@vitest/coverage-v8@4.1.4)(vite@8.0.8(@types/node@22.19.17)(jiti@2.6.1)(yaml@2.8.3))
+
+  examples/single-agent:
+    dependencies:
+      foundry-core:
+        specifier: workspace:*
+        version: link:../../packages/foundry-core
+      harness-mock:
+        specifier: workspace:*
+        version: link:../../packages/harness-mock
+    devDependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@types/node':
+        specifier: ^22.19.17
+        version: 22.19.17
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.4
+        version: 4.1.4(@types/node@22.19.17)(@vitest/coverage-v8@4.1.4)(vite@8.0.8(@types/node@22.19.17)(jiti@2.6.1)(yaml@2.8.3))
+
   packages/config: {}
+
+  packages/foundry-core:
+    dependencies:
+      yaml:
+        specifier: 2.8.3
+        version: 2.8.3
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
+    devDependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../config
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.4
+        version: 4.1.4(@types/node@22.19.17)(@vitest/coverage-v8@4.1.4)(vite@8.0.8(@types/node@22.19.17)(jiti@2.6.1)(yaml@2.8.3))
+
+  packages/harness-claude-code:
+    dependencies:
+      foundry-core:
+        specifier: workspace:*
+        version: link:../foundry-core
+    devDependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../config
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.4
+        version: 4.1.4(@types/node@22.19.17)(@vitest/coverage-v8@4.1.4)(vite@8.0.8(@types/node@22.19.17)(jiti@2.6.1)(yaml@2.8.3))
+
+  packages/harness-mock:
+    dependencies:
+      foundry-core:
+        specifier: workspace:*
+        version: link:../foundry-core
+    devDependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../config
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.4
+        version: 4.1.4(@types/node@22.19.17)(@vitest/coverage-v8@4.1.4)(vite@8.0.8(@types/node@22.19.17)(jiti@2.6.1)(yaml@2.8.3))
+
+  packages/workflows-standard:
+    dependencies:
+      foundry-core:
+        specifier: workspace:*
+        version: link:../foundry-core
+    devDependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../config
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.4
+        version: 4.1.4(@types/node@22.19.17)(@vitest/coverage-v8@4.1.4)(vite@8.0.8(@types/node@22.19.17)(jiti@2.6.1)(yaml@2.8.3))
 
   tools/check: {}
 

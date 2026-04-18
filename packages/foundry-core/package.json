@@ -1,0 +1,28 @@
+{
+  "name": "foundry-core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "pack:tarball": "pnpm pack"
+  },
+  "dependencies": {
+    "yaml": "2.8.3",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@repo/config": "workspace:*",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.4"
+  }
+}

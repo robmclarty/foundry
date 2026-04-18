@@ -41,13 +41,26 @@
       "files": ["**/*.test.ts", "**/*.spec.ts"],
       "rules": {
         "typescript/no-explicit-any": "off",
-        "typescript/no-non-null-assertion": "off"
+        "typescript/no-non-null-assertion": "off",
+        "no-await-in-loop": "off",
+        "unicorn/consistent-function-scoping": "off"
       }
     },
     {
       "files": ["tools/**/*.ts", "scripts/**/*.ts"],
       "rules": {
         "unicorn/no-process-exit": "off"
+      }
+    },
+    {
+      "files": [
+        "**/src/primitives/sequence.ts",
+        "**/src/primitives/loop.ts",
+        "**/src/primitives/branch.ts",
+        "**/src/primitives/with_feedback.ts"
+      ],
+      "rules": {
+        "no-await-in-loop": "off"
       }
     }
   ]

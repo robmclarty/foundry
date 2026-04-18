@@ -1,2 +1,4 @@
 {"timestamp":"2026-04-18T03:37:03.967Z","type":"plan_start","phaseId":null,"duration":null,"tokens":null,"costUsd":null,"summary":"Planning started"}
 {"timestamp":"2026-04-18T03:45:34.198Z","type":"plan_complete","phaseId":null,"duration":500690,"tokens":{"input":32,"output":49846},"costUsd":3.06237075,"summary":"Generated 3 phases"}
+{"timestamp":"2026-04-18T03:47:23.341Z","type":"build_start","phaseId":"01-runnable-core","duration":null,"tokens":null,"costUsd":null,"summary":"Build attempt 1 [sandbox: greywall]"}
+{"timestamp":"2026-04-18T04:25:41.462Z","type":"build_complete","phaseId":"01-runnable-core","duration":2298120,"tokens":{"input":368,"output":153177},"costUsd":23.32209899999999,"summary":"Build complete"}
