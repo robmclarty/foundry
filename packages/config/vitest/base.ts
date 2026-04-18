@@ -1,4 +1,4 @@
-import { defineConfig, mergeConfig, type UserConfig } from 'vitest/config'
+import { defineConfig, mergeConfig, type ViteUserConfig } from 'vitest/config'
 
 // Shared vitest config. Packages merge this with their own overrides:
 //
@@ -6,7 +6,7 @@ import { defineConfig, mergeConfig, type UserConfig } from 'vitest/config'
 //   import base from '@repo/config/vitest/base'
 //   export default mergeConfig(base, defineConfig({ test: { ... } }))
 
-export const BASE_VITEST_CONFIG: UserConfig = defineConfig({
+export const BASE_VITEST_CONFIG: ViteUserConfig = defineConfig({
   test: {
     globals: false,
     environment: 'node',

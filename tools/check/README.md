@@ -6,7 +6,7 @@ The single feedback loop for this repo. `pnpm check` runs it; everything else is
 
 | Command              | Runs                                                                           | Target time |
 |----------------------|--------------------------------------------------------------------------------|-------------|
-| `pnpm check`         | tsc, tsgo (non-blocking), oxlint, ast-grep, agnix, markdownlint, vitest changed | < 10s       |
+| `pnpm check`         | tsc, tsc (catchall), tsgo (non-blocking), oxlint, ast-grep, agnix, markdownlint, vitest changed | < 10s       |
 | `pnpm check:fast`    | alias for `check`                                                               | < 10s       |
 | `pnpm check:full`    | all of the above + knip --strict, fallow, tsgolint, all vitest tests            | < 60s       |
 | `pnpm check:json`    | any mode, but emits NDJSON diagnostics on stdout                                | same        |
@@ -16,6 +16,8 @@ The fast mode is for the tight inner loop (run after every change Claude makes).
 ## How it works
 
 All tasks are spawned as independent subprocesses and `Promise.all`'d. They share no state. Failure is local — a failing typecheck doesn't prevent the linters from reporting their own findings, so you see the full picture in one shot instead of playing whack-a-mole.
+
+The `typecheck-all` task runs a second `tsc --noEmit` against `tsconfig.catchall.json`, which widens `include` to `**/*.{ts,mts,cts}` across the whole repo. It exists to catch files that drift out of the focused root `tsconfig.json` `include` — for example, a template file or a loose config that Zed's per-file LSP sees but the primary typecheck ignores. Treat it as the "did we miss something" gate; fix errors it surfaces rather than adding them to its excludes.
 
 Output rules (designed for LLM-friendly terminals):
 

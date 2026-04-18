@@ -51,6 +51,27 @@ const TASKS: readonly check_task[] = [
     quiet_on_success: true,
   },
   {
+    // Catchall typecheck over the whole repo (templates, packages/config,
+    // anything outside the curated root include). The focused `typecheck`
+    // task stays the primary gate; this one guards against files drifting
+    // out of tsc's view entirely — the category of bug where Zed's LSP
+    // shows an error but `pnpm check` is green.
+    name: 'typecheck-all',
+    cmd: 'pnpm',
+    args: [
+      '-s',
+      'exec',
+      'tsc',
+      '-p',
+      'tsconfig.catchall.json',
+      '--noEmit',
+      '--pretty',
+      'false',
+    ],
+    required_in: ['fast', 'full'],
+    quiet_on_success: true,
+  },
+  {
     // Parallel, non-blocking. We want the timing signal (tsgo vs tsc) and an
     // early warning when the two compilers disagree, without gating the check
     // on a preview build. Flip to blocking when TS 7 reaches GA.

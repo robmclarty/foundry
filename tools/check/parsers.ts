@@ -434,6 +434,7 @@ const parse_vitest: parser = (out) => {
 
 export const PARSERS: Readonly<Record<string, parser>> = {
   typecheck: parse_tsc,
+  'typecheck-all': parse_tsc,
   oxlint: parse_oxlint,
   'ast-grep': parse_ast_grep,
   agnix: parse_agnix,
