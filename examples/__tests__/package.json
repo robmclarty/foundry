@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "example-adversarial-writer": "workspace:*",
+    "example-bug-fix-benchmark": "workspace:*",
     "example-ensemble-synth": "workspace:*",
     "example-research-cycle": "workspace:*",
     "example-single-agent": "workspace:*",
