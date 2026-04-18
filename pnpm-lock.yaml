@@ -125,6 +125,9 @@ importers:
       '@repo/config':
         specifier: workspace:*
         version: link:../config
+      harness-mock:
+        specifier: workspace:*
+        version: link:../harness-mock
       typescript:
         specifier: ^6.0.3
         version: 6.0.3

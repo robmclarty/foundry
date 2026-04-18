@@ -1,0 +1,5 @@
+{"type":"system","subtype":"init","session_id":"sess_basic_echo"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"hello"}]}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":" "}]}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"world"}]}}
+{"type":"result","subtype":"end_turn","result":"hello world","total_cost_usd":0.00004,"duration_ms":120,"usage":{"input_tokens":6,"output_tokens":4},"session_id":"sess_basic_echo"}

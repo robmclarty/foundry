@@ -95,7 +95,19 @@
       "cacheCreationInputTokens": 256212,
       "durationMs": 542328,
       "timestamp": "2026-04-18T04:57:17.479Z"
+    },
+    {
+      "phase": "02-claude-code-harness",
+      "role": "builder",
+      "attempt": 0,
+      "costUsd": 11.97428875,
+      "inputTokens": 156,
+      "outputTokens": 121896,
+      "cacheReadInputTokens": 12902719,
+      "cacheCreationInputTokens": 337954,
+      "durationMs": 1719522,
+      "timestamp": "2026-04-18T05:25:57.191Z"
     }
   ],
-  "totalCostUsd": 46.51383214999999
+  "totalCostUsd": 58.48812089999999
 }

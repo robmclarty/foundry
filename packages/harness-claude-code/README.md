@@ -1,6 +1,6 @@
 # harness-claude-code
 
-Foundry harness that spawns the `claude --print` subprocess from the Claude Code CLI. OAuth-authenticated on the host; Foundry never touches tokens.
+Foundry harness that wraps the `claude --print` subprocess from the Claude Code CLI. OAuth-authenticated on the host; Foundry never touches tokens. Stream-json events are parsed into `ProviderEvent`s without buffering, `Tool` declarations are dispatched in-process via a stdin loop, and per-agent budgets tear the subprocess down when exceeded.
 
 ## Install
 
@@ -8,27 +8,68 @@ Foundry harness that spawns the `claude --print` subprocess from the Claude Code
 pnpm add harness-claude-code
 ```
 
+Prerequisites:
+
+- `claude` on `PATH` — install the [Claude Code CLI](https://docs.claude.com/claude-code)
+- `claude /login` — the harness authenticates through the CLI's OAuth flow; Foundry never sees the token
+- Node.js 22+
+
 ## Quick start
 
-The subprocess integration lands in a later phase. This package currently ships as a workspace shell so the alpha's monorepo wiring is uniform.
-
 ```ts
-import { CLAUDE_CODE_HARNESS_NAME } from 'harness-claude-code'
-// future: const harness = make_claude_code_harness(options)
+import { agent, make_context, run, harness_name, script } from 'foundry-core'
+import { make_claude_code_harness, CLAUDE_CODE_HARNESS_NAME } from 'harness-claude-code'
+
+const harness = make_claude_code_harness()
+
+const summarize = agent({
+  id: 'summarize',
+  harness: CLAUDE_CODE_HARNESS_NAME,
+  model: 'claude-haiku-4-5-20251001',
+  system: 'Summarize the input in one sentence.',
+})
+
+const wrap = script({
+  id: 'wrap',
+  run: (s: string) => `Summary: ${s}`,
+})
+
+const workflow = summarize.then(wrap)
+
+const ctx = make_context({ harnesses: [harness] })
+const result = await run(workflow, 'hello world, this is a long document...', ctx)
 ```
+
+The workflow above is exercised end-to-end as an automated test (live-gated) in `src/live.test.ts`.
 
 ## Examples
 
-1. Single agent against `claude-haiku-4-5-20251001` — scheduled for Phase 2.
-2. Tool-call loop with a foundry-defined `Tool` — scheduled for Phase 2.
-3. Capability forwarding (`--skill`, `--subagent`, `--mcp-config`) — scheduled for Phase 2.
+1. **Single agent.** `make_claude_code_harness()` with no options, one agent, one `run`. See the Quick start above.
+2. **Tool-call loop.** Declare a foundry-side `Tool` on the agent; the harness opens stream-json input, dispatches `tool_use` events in-process, and posts `tool_result` back on stdin. See `src/tool-loop.ts` and its tests.
+3. **Capability forwarding.** `capabilities: { skills: ['game-dev'] }` maps to `--skill game-dev`. `subagents`, `mcp`, and `named_tools` map the same way. See `src/capabilities.ts` and the JSDoc on `build_claude_invocation`.
+4. **Budget enforcement.** The harness parses `usage` events from the CLI and records them into `ctx.budget`; when the budget is exhausted it SIGTERMs the subprocess and returns `BudgetExceeded`.
+5. **Abort propagation.** `ctx.abort` cascades into `SIGTERM` followed by `SIGKILL` after `sigkill_grace_ms`. No orphan processes.
 
 ## API
 
-Phase 1 exports a single placeholder:
+All exports live in `src/index.ts`:
 
-- `CLAUDE_CODE_HARNESS_NAME` — the branded harness name the future factory will register.
+- `make_claude_code_harness(options?)` — build a `Harness` backed by `claude --print`.
+- `ClaudeCodeHarnessOptions` — spawn factory, binary name, startup/stall/SIGKILL grace timeouts, malformed-tool ceiling, capability override.
+- `CLAUDE_CODE_HARNESS_NAME` — the branded harness name the factory registers by default.
+- `CLAUDE_CODE_CAPABILITIES` — the capability set the harness declares.
+- `CLAUDE_CODE_BUILTIN_TOOLS` — names the Claude Code CLI handles natively (`bash`, `text_editor`, `computer_use`).
+- `MISSING_CLI_MESSAGE`, `NOT_LOGGED_IN_MESSAGE`, `AUTH_FAILURE_SIGNATURES` — user-facing recovery strings surfaced as `HarnessUnavailable` reasons.
+- `ClaudeProcess`, `ProcessExit`, `SpawnArgs`, `SpawnFn` — types for injecting a custom spawn factory (tests, alternate binaries).
+
+## Testing
+
+Unit and fixture tests run with a stubbed `SpawnFn`; no subprocess is ever spawned in CI. The live integration test is opt-in:
+
+```sh
+FOUNDRY_TEST_CLAUDE_LIVE=1 pnpm -F harness-claude-code test
+```
 
 ## Status
 
-Pre-alpha (shell). The subprocess wiring arrives in Phase 2 of the alpha build.
+Alpha. The subprocess wiring, stream parser, tool loop, and error surface are all in place; the design is pinned by the shared fixtures in `harness-mock` so both harnesses emit the same `ProviderEvent` sequence for a matched input.

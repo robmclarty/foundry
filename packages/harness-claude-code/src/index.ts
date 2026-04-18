@@ -1,16 +1,37 @@
-// Shell for the claude-code harness. Phase 1 ships only the branded name
-// so workspace wiring is uniform; the subprocess lifecycle lands in
-// Phase 2.
+// Public entry for the Claude Code harness. Exports the factory, the
+// canonical harness name, and a small surface area of types tests and
+// integrations need. Everything else stays internal.
 
-import { harness_name, type HarnessName } from 'foundry-core'
+import type { Harness } from 'foundry-core'
+
+export {
+  CLAUDE_CODE_HARNESS_NAME,
+  make_claude_code_harness,
+  type ClaudeCodeHarnessOptions,
+} from './harness.ts'
+export { CLAUDE_CODE_CAPABILITIES, CLAUDE_CODE_BUILTIN_TOOLS } from './capabilities.ts'
+export {
+  MISSING_CLI_MESSAGE,
+  NOT_LOGGED_IN_MESSAGE,
+  AUTH_FAILURE_SIGNATURES,
+} from './error-detect.ts'
+export type {
+  ClaudeProcess,
+  ProcessExit,
+  SpawnArgs,
+  SpawnFn,
+} from './subprocess.ts'
+
+import type { make_claude_code_harness as _factory } from './harness.ts'
 
 /**
- * Name under which the forthcoming claude-code harness registers itself.
- * Use it when declaring an `agent` that will run against the real Claude
- * Code CLI once Phase 2 lands.
+ * Type-level assertion: the factory returns something assignable to
+ * foundry-core's `Harness` type. Any drift (a missing method, a wrong
+ * name type, a capability set whose element type widens past `Capability`)
+ * breaks compilation here before a consumer ever sees it.
  *
  * @example
- * import { CLAUDE_CODE_HARNESS_NAME } from 'harness-claude-code'
- * const a = agent({ id: 'plan', harness: CLAUDE_CODE_HARNESS_NAME, model: 'claude-haiku-4-5-20251001', system: '...' })
+ * // type-only; no runtime cost
+ * const _: Harness = make_claude_code_harness()
  */
-export const CLAUDE_CODE_HARNESS_NAME: HarnessName = harness_name('claude-code')
+export type __HarnessContractAssertion = ReturnType<typeof _factory> extends Harness ? true : never

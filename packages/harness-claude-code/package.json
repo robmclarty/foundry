@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@repo/config": "workspace:*",
+    "harness-mock": "workspace:*",
     "typescript": "^6.0.3",
     "vitest": "^4.1.4"
   }

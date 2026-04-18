@@ -237,3 +237,216 @@ specifically and leaves every criterion that already passed untouched.
 - `pnpm check`'s two red lines (`ast-grep` killed by OS, `agnix` not
   installed) are the same pre-existing infra issues called out in the
   original handoff; no regression.
+
+## Phase 2: Claude Code Harness
+
+### What was built
+
+**`packages/harness-claude-code/`** — full subprocess-wrapping harness for the
+Claude Code CLI. Replaces the Phase 1 shell. Only runtime dep is
+`foundry-core`; no `@anthropic-ai/sdk`, no HTTP client, no schema library.
+
+- `src/capabilities.ts` — `CLAUDE_CODE_CAPABILITIES` (7 caps: `tools`,
+  `streaming`, `system_prompt`, `skills`, `subagents`, `mcp`, `named_tools`),
+  `CLAUDE_CODE_BUILTIN_TOOLS` (`bash`, `text_editor`, `computer_use`),
+  `build_claude_invocation(exec)` → `{ argv, uses_stream_input }`,
+  `first_missing_capability(exec, supported)`. Capability payloads translate
+  to `--skill`, `--subagent`, `--mcp-config`, `--allowed-tool`. Stream-json
+  input flips on only when foundry-defined tools are declared (built-in
+  named tools stay CLI-handled).
+- `src/stream-parser.ts` — newline-delimited JSON parser plus translator.
+  Two passes on purpose: `feed_chunk` reassembles UTF-8 chunks into whole
+  lines (partial-chunk resilient), `decode_line` translates one line into
+  `ProviderEvent[]`. Banner / non-JSON lines decode as `drop`; malformed
+  JSON decodes as `fatal`. `extract_result_text` / `extract_usage` read the
+  final CLI result line. **Order within a `result` line is
+  `message_stop` then `usage`, matching `BASIC_ECHO_FIXTURE`'s canonical
+  ordering** (flipped from my first draft to honor the Phase 1 contract).
+- `src/subprocess.ts` — minimal `ClaudeProcess` interface (stdin/stdout/
+  stderr/pid/kill/exited), `default_spawn_claude` wrapping
+  `node:child_process.spawn`, injectable `SpawnFn` for tests,
+  closure-scoped `make_process_registry()`, and `escalate_termination(proc,
+  grace_ms)` (SIGTERM → wait grace → SIGKILL using a `Symbol` sentinel to
+  race the grace against the exit promise without the TS2367 pitfall).
+- `src/error-detect.ts` — `AUTH_FAILURE_SIGNATURES`, `is_auth_failure`,
+  `is_missing_cli` (matches Error with `code: 'ENOENT'`, plain objects with
+  the same code, and strings containing `ENOENT`), plus the two friendly
+  recovery strings `MISSING_CLI_MESSAGE` and `NOT_LOGGED_IN_MESSAGE`.
+- `src/tool-loop.ts` — `dispatch_tool` (returns `builtin` for CLI-native
+  names, `foundry_result` for foundry tools, `fatal` for unknown),
+  `shallow_validate` (checks `type: 'object'` + required keys; no zod
+  runtime dep), `make_malformed_tracker(ceiling)` with record_failure /
+  record_success / exhausted, `encode_user_message(text)`,
+  `encode_tool_result_message(id, content, is_error)`.
+- `src/harness.ts` — the `make_claude_code_harness(options?)` factory.
+  `CLAUDE_CODE_HARNESS_NAME`. Options: name, `spawn_fn`, binary,
+  `startup_timeout_ms` (15s default), `stall_timeout_ms` (60s default),
+  `sigkill_grace_ms` (5s default), `malformed_tool_ceiling` (3 default),
+  capability override. `execute` → `run_turn` → `consume_stream` →
+  `classify_outcome` pipeline. Watchdog ticks at 100ms and distinguishes
+  startup vs stall using `saw_first_chunk`. Tool-use events in stream-input
+  mode flow through `handle_tool_use` which dispatches, updates the
+  malformed tracker, and posts `tool_result` back on stdin. Exit
+  classification order: `budget_exceeded` → `user_aborted` → `timeout`
+  (startup / stall) → fatal provider_error → non-zero exit → ok. When
+  nothing was emitted, stderr is checked for an auth signature and surfaced
+  as `HarnessUnavailable`.
+- `src/index.ts` — public surface: `make_claude_code_harness`,
+  `CLAUDE_CODE_HARNESS_NAME`, `CLAUDE_CODE_CAPABILITIES`,
+  `CLAUDE_CODE_BUILTIN_TOOLS`, the two friendly messages,
+  `AUTH_FAILURE_SIGNATURES`, and the spawn-abstraction types. Contains a
+  type-level assertion `__HarnessContractAssertion` pinning the factory
+  return type to foundry-core's `Harness`.
+- `src/test-helpers.ts` — `make_fake_spawn(script)` test-only factory
+  (EventEmitter + `node:stream` Readable/Writable), `read_fixture_chunks`.
+  Initial stdout chunks and tool-result follow-ups are pushed
+  **synchronously** when `chunk_delay_ms === 0` so the exit timer never
+  races with in-flight data (earlier per-chunk `setTimeout(0)` scheme was
+  flaky under load). Sequential scheduling is still available for the
+  stall-timeout test.
+
+Fixtures:
+
+- `src/fixtures/basic-echo.ndjson` — 5 lines matching `BASIC_ECHO_FIXTURE`:
+  system init → 3 assistant text chunks (`hello`, ` `, `world`) → result
+  (end_turn + usage + total_cost_usd).
+- `src/fixtures/tool-use.ndjson` — system init → assistant tool_use (`now`)
+  → user tool_result → assistant text → result.
+
+Tests (9 files, 82 passing + 1 skipped live):
+
+- `stream-parser.test.ts` — LineBuffer chunks, byte-boundary reassembly,
+  drain, Buffer decoding, decode_line for text/tool_use/result/system/
+  malformed/unknown, extract_result_text/extract_usage, full-stream parity.
+- `capabilities.test.ts` — declared caps, invocation flag assertions
+  (`--skill`, `--subagent`, `--mcp-config`, `--allowed-tool`, `--model`,
+  `--input-format stream-json`), `uses_stream_input` flips only on foundry
+  tools, `first_missing_capability`.
+- `error-detect.test.ts` — parametric auth-signature match, ENOENT
+  detection across Error / plain object / string, friendly messages name
+  the CLI and point at `claude /login`.
+- `tool-loop.test.ts` — dispatch builtin / foundry / unknown, schema
+  reject, body throw, tool failure, shallow_validate, malformed tracker,
+  message encoders.
+- `subprocess.test.ts` — registry kill_all + remove; escalate_termination
+  SIGTERM→SIGKILL when ignored vs stops at SIGTERM when honored.
+- `harness.test.ts` — 18 tests covering happy path (argv/cwd + fixture
+  streaming), subscribe-early, partial-chunk reassembly (7-byte slice) +
+  banner drop + malformed fatal, timeouts (startup + stall), abort
+  propagation, budget exhaustion SIGTERMs, tool loop happy path + malformed
+  exhaustion + built-in pass-through, capability mismatch, missing CLI
+  (sync ENOENT), not-logged-in stderr, cwd forwarding, default capability
+  set.
+- `fixture-parity.test.ts` — drives the harness against the ndjson fixture
+  with a stubbed spawn and asserts the emitted `ProviderEvent` sequence
+  matches `BASIC_ECHO_FIXTURE.events` exactly, plus a text-delta
+  reconstruction check.
+- `network-silence.test.ts` — mocks `globalThis.fetch`, `node:http`, and
+  `node:https` to throw; runs a full fixture turn and asserts it
+  completes. Proves the harness never reaches for HTTP directly.
+- `package-shape.test.ts` — asserts runtime deps are limited to
+  `foundry-core` and that none of `@anthropic-ai/sdk`, `axios`, `got`,
+  `node-fetch`, `undici`, or `zod` appear.
+- `live.test.ts` — opt-in integration test gated on
+  `FOUNDRY_TEST_CLAUDE_LIVE=1`. Runs a minimal one-turn agent against
+  `claude-haiku-4-5-20251001` and asserts streamed events + non-empty
+  output. Skipped by default so CI stays hermetic.
+
+**`packages/harness-claude-code/README.md`** rewritten per the design brief
+skeleton: Install (with prereqs — `claude` on PATH, `claude /login`,
+Node 22+), Quick start (working script→agent workflow that the live test
+mirrors), 5 Examples, API reference (all public exports), Testing note
+documenting the `FOUNDRY_TEST_CLAUDE_LIVE=1` gate, and Status.
+
+### Decisions
+
+1. **Closure-scoped process registry.** Every `make_claude_code_harness`
+   call gets its own `Set<ClaudeProcess>`; no module-level state. Matches
+   the constraints.md "no global mutable state" rule and keeps test
+   isolation free.
+2. **SIGTERM escalation uses a `Symbol` sentinel, not a fake
+   `NodeJS.Signals`.** `Promise.race(exit_promise, grace_promise)` against
+   `Symbol('sigterm_grace_elapsed')` resolves TS2367 on the signal
+   comparison cleanly.
+3. **`message_stop` emitted before `usage`.** The CLI's `result` line
+   carries both; I emit them in the order `BASIC_ECHO_FIXTURE` codifies so
+   both harnesses produce byte-identical event sequences for a matched
+   request. The harness's budget logic doesn't care about intra-line order
+   — it processes the whole batch before moving on.
+4. **`uses_stream_input = has_foundry_tools` only.** Built-in named tools
+   (`bash`, `text_editor`, `computer_use`) are fully CLI-handled; flipping
+   stream-json input for them would require Foundry to post `tool_result`
+   messages that it never sees, which would deadlock the subprocess.
+5. **`shallow_validate` for tool input, not Zod.** The harness must avoid a
+   runtime Zod dep (package-shape test enforces this). A two-check manual
+   validator (`type: object` + `required` keys) is enough for the tool-loop
+   retry ceiling; deeper validation is the tool author's job in `run(input,
+   ctx)`.
+6. **Tool loop cap is per-tool.** A single tool with malformed args
+   exhausts after N retries; a different tool starts fresh. Matches the
+   "don't kill the turn because one tool is unreliable" intuition from the
+   design brief.
+7. **Fake spawn pushes chunks synchronously when `chunk_delay_ms === 0`.**
+   The per-chunk `setTimeout(0)` scheme raced with the exit timer under
+   load, making one test flaky ~1 in 5 runs. Synchronous push is
+   deterministic; the stall-timeout test still uses the sequential path
+   with an explicit per-chunk delay.
+8. **Live test gated on an env flag.** `FOUNDRY_TEST_CLAUDE_LIVE=1`. Default
+   CI runs stay hermetic, which is the whole point of the fake spawn and
+   fixture-based parser tests.
+
+### Deviations
+
+- **Two `no-await-in-loop` oxlint warnings in `harness.ts`** on the
+  per-line and per-tool-use awaits. Sequential order is a semantic
+  requirement (ProviderEvents must be emitted in source order; tool
+  dispatch must complete before the next line is read). Parallelizing via
+  `Promise.all` would break the contract. The warnings are informational,
+  not errors — `pnpm -r lint` exits 0.
+- **`pnpm check` still has two infra red lines** (`ast-grep` killed by OS
+  SIGKILL, `agnix` binary missing). These are the same Phase 1 deviations;
+  no regression. The spec's check command (typecheck + lint + test + build
+  + pack) is green across all 10 workspace projects.
+- **`harness-claude-code` gains a `harness-mock` dev-dep** so the fixture
+  parity and network-silence tests can import `FIXTURES` and
+  `BASIC_ECHO_FIXTURE`. Runtime deps stay limited to `foundry-core`; the
+  package-shape test asserts this explicitly.
+
+### Notes for next phase
+
+- **`make_claude_code_harness()` is registry-aware.** Pass any number of
+  harness instances into `make_context({ harnesses })`; their registries
+  are independent. Killing one harness's registry doesn't affect another.
+- **`ctx.abort` cascades into SIGTERM → SIGKILL.** If Phase 3's composites
+  need to abort a live agent mid-turn, call `controller.abort()` on the
+  context's AbortController. The harness will tear the subprocess down
+  inside `sigkill_grace_ms` (default 5s, overridable).
+- **The fake spawn in `test-helpers.ts` is deliberately not re-exported
+  from `src/index.ts`.** File name signals intent; if Phase 3 wants to
+  exercise composite workflows against scripted Claude events, import
+  directly from `harness-claude-code/src/test-helpers.ts` in tests. Do not
+  promote to public API — production consumers should drive real
+  subprocesses or use `harness-mock`.
+- **`build_claude_invocation` is the single source of truth for CLI
+  flags.** If Phase 3 or later adds a new `Capability`, extend
+  `CLAUDE_CODE_CAPABILITIES`, teach `build_claude_invocation` the flag
+  mapping, and add a `capabilities.test.ts` assertion. The harness body
+  (`run_turn`, `consume_stream`) will not need to change.
+- **Stream-json event types beyond the current seven (`system`,
+  `assistant`, `user`, `result`, `error`) decode as an empty event list,
+  not a fatal.** New CLI event types are silently ignored; if the harness
+  starts needing them, extend `translate` in `stream-parser.ts` and add a
+  `decode_line` test case.
+
+### Verification
+
+- `pnpm -F harness-claude-code typecheck` — green.
+- `pnpm -F harness-claude-code lint` — 0 errors, 2 `no-await-in-loop`
+  informational warnings (see Deviations).
+- `pnpm -F harness-claude-code test` — 82 passed + 1 skipped live (gated).
+  Ran 8× without flakes after the fake-spawn fix.
+- `pnpm -r typecheck` / `pnpm -r lint` / `pnpm -r test --run` / `pnpm -r
+  build` / `pnpm -r pack --pack-destination /tmp/foundry-pack-check` —
+  green across all 10 workspace projects.
+- All 20 acceptance criteria from
+  `.ridgeline/builds/alpha/phases/02-claude-code-harness.md` satisfied.
