@@ -21,8 +21,6 @@
   "exclude": [
     "**/dist/**",
     "**/node_modules/**",
-    "**/*.test.ts",
-    "**/*.spec.ts",
     "tools/visual/presets/**"
   ]
 }

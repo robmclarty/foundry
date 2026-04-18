@@ -1,9 +1,9 @@
 {
-  "extends": "../config/tsconfig/lib.json",
+  "extends": "@repo/config/tsconfig/lib.json",
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": "src"
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["**/*.test.ts", "dist"]
+  "include": ["src/**/*.ts", "src/**/*.mts"],
+  "exclude": ["**/*.test.ts", "**/*.test.mts", "src/__tests__/**", "dist"]
 }
