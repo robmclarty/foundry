@@ -364,16 +364,17 @@ const consume_stream = async (sc: StreamContext): Promise<StreamOutcome> => {
       const lines = feed_chunk(buffer, chunk)
       for (const line of lines) {
         await handle_line(line)
-        if (state.fatal_reason || state.aborted_by_budget || state.aborted_by_timeout) break
+        if (state.fatal_reason !== undefined || state.aborted_by_budget || state.aborted_by_timeout !== undefined) break
       }
-      if (state.fatal_reason || state.aborted_by_budget || state.aborted_by_timeout) break
+      if (state.fatal_reason !== undefined || state.aborted_by_budget || state.aborted_by_timeout !== undefined) break
     }
     const trailing = drain_line_buffer(buffer)
     if (
-      trailing &&
-      !state.fatal_reason &&
+      trailing !== undefined &&
+      trailing !== '' &&
+      state.fatal_reason === undefined &&
       !state.aborted_by_budget &&
-      !state.aborted_by_timeout
+      state.aborted_by_timeout === undefined
     ) {
       await handle_line(trailing)
     }
@@ -420,8 +421,7 @@ const arm_watchdog = (
       clearInterval(watchdog)
     }
   }, WATCHDOG_TICK_MS)
-  const maybe_unref = watchdog as unknown as { unref?: () => void }
-  if (typeof maybe_unref.unref === 'function') maybe_unref.unref()
+  if ('unref' in watchdog && typeof watchdog.unref === 'function') watchdog.unref()
   return watchdog
 }
 
@@ -533,11 +533,11 @@ const classify_outcome = (ci: ClassifyInput): StreamOutcome => {
       ),
     }
   }
-  if (state.fatal_reason) {
+  if (state.fatal_reason !== undefined) {
     // When the fatal reason was repeated tool-input mismatches, surface a
     // SchemaViolation so callers can pattern-match on `kind === 'schema_violation'`
     // and know the model could not satisfy a tool's input schema.
-    if (state.fatal_validation) {
+    if (state.fatal_validation !== undefined) {
       return {
         ...base,
         result: err(

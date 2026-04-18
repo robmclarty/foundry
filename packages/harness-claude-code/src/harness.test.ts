@@ -45,7 +45,7 @@ const observe = (overrides: Partial<Parameters<typeof make_context>[0]> = {}): O
     get provider_events() {
       return events
         .filter((e) => e.type === 'provider')
-        .map((e) => (e as Extract<EngineEvent, { type: 'provider' }>).event)
+        .map((e) => e.event)
     },
   }
 }
@@ -58,7 +58,7 @@ describe('make_claude_code_harness — happy path', () => {
 
     await harness.execute(base_exec, obs.ctx)
 
-    const call = fake.calls[0]!
+    const call = fake.calls[0]
     expect(call.args.argv).toEqual(expect.arrayContaining(['--print', '--output-format', 'stream-json']))
     expect(call.args.cwd).toBe('/tmp/repo')
     expect(call.args.binary).toBe('claude')
@@ -180,7 +180,7 @@ describe('make_claude_code_harness — timeouts', () => {
   test('stall timeout fires on silence between chunks', async () => {
     const lines = [...read_fixture_chunks('basic-echo')]
     const fake = make_fake_spawn({
-      stdout_chunks: [lines[0] as string],
+      stdout_chunks: [lines[0]],
       respect_signals: true,
     })
     const harness = make_claude_code_harness({
@@ -288,11 +288,11 @@ describe('make_claude_code_harness — tool loop', () => {
     const fake = make_fake_spawn({
       stdout_chunks: [
         '{"type":"system","subtype":"init"}\n',
-        repeating_tool_calls[0] as string,
+        repeating_tool_calls[0],
       ],
       on_tool_result: () => {
-        // Every retry produces another malformed tool_use.
-        return [repeating_tool_calls.shift() as string]
+        const next = repeating_tool_calls.shift()
+        return next === undefined ? undefined : [next]
       },
       respect_signals: true,
     })
@@ -348,10 +348,14 @@ describe('make_claude_code_harness — tool loop', () => {
     const stdin_writes = fake.calls[0]?.stdin_writes ?? []
     const tool_result_write = stdin_writes.find((w) => w.includes('"tool_result"'))
     expect(tool_result_write).toBeDefined()
-    const parsed = JSON.parse(tool_result_write as string) as {
+    if (tool_result_write === undefined) throw new Error('no tool_result write')
+    // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+    const parsed = JSON.parse(tool_result_write) as {
       message: { content: readonly { content: string; is_error?: boolean }[] }
     }
-    const body = parsed.message.content[0]?.content as string
+    const body = parsed.message.content[0]?.content
+    if (body === undefined) throw new Error('no tool_result content')
+    // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
     const cause = JSON.parse(body) as {
       kind: string
       schema_name: string

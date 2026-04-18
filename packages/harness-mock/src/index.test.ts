@@ -94,7 +94,7 @@ describe('make_mock_harness', () => {
     await h.execute({ agent_id: 'a', model: 'm', system: 's', input: 'go' }, ctx)
     const inner_types = events
       .filter((e) => e.type === 'provider')
-      .map((e) => (e as Extract<EngineEvent, { type: 'provider' }>).event.type)
+      .map((e) => e.event.type)
     expect(inner_types).toEqual([
       'message_start',
       'content_block_delta',

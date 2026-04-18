@@ -181,8 +181,7 @@ export const escalate_termination = async (
   const grace_marker = Symbol('sigterm_grace_elapsed')
   const grace = new Promise<typeof grace_marker>((resolve) => {
     const t = setTimeout(() => resolve(grace_marker), grace_ms)
-    const maybe_unref = t as unknown as { unref?: () => void }
-    if (typeof maybe_unref.unref === 'function') maybe_unref.unref()
+    if ('unref' in t && typeof t.unref === 'function') t.unref()
   })
   const first = await Promise.race([proc.exited, grace])
   if (first !== grace_marker) return first

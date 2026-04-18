@@ -2,7 +2,7 @@
 // mismatch detector.
 
 import { describe, expect, test } from 'vitest'
-import type { AgentExecutionConfig } from 'foundry-core'
+import type { AgentExecutionConfig, Capability } from 'foundry-core'
 
 import {
   CLAUDE_CODE_BUILTIN_TOOLS,
@@ -135,14 +135,14 @@ describe('first_missing_capability', () => {
   })
 
   test('names the first missing capability', () => {
-    const narrowed = new Set<'tools' | 'streaming' | 'system_prompt'>([
+    const narrowed: ReadonlySet<Capability> = new Set<Capability>([
       'streaming',
       'system_prompt',
     ])
 
     const missing = first_missing_capability(
       { ...base, capabilities: { skills: ['x'] } },
-      narrowed as unknown as ReadonlySet<'skills'>
+      narrowed
     )
 
     expect(missing).toBe('skills')
@@ -152,7 +152,7 @@ describe('first_missing_capability', () => {
 const collect_pairs = (argv: readonly string[], flag: string): string[] => {
   const out: string[] = []
   for (let i = 0; i < argv.length - 1; i++) {
-    if (argv[i] === flag) out.push(argv[i + 1] as string)
+    if (argv[i] === flag) out.push(argv[i + 1])
   }
   return out
 }

@@ -187,7 +187,7 @@ const validation_failure = (path: readonly (string | number)[], message: string)
 })
 
 const check_required_keys = (
-  input: Record<string, unknown>,
+  input: object,
   required: unknown
 ): ValidationFailure | undefined => {
   if (!Array.isArray(required)) return undefined
@@ -205,7 +205,7 @@ const validate_object = (
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     return validation_failure([], `expected object, got ${kind_name(input)}`)
   }
-  return check_required_keys(input as Record<string, unknown>, schema['required'])
+  return check_required_keys(input, schema['required'])
 }
 
 const validate_primitive = (expected: 'string' | 'number', input: unknown): ValidationFailure | undefined => {

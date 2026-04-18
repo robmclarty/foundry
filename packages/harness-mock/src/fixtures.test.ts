@@ -12,10 +12,14 @@ import { make_mock_harness } from './index.ts'
 const observe_harness = async (fixture: ProviderEventFixture): Promise<ProviderEvent[]> => {
   const events: EngineEvent[] = []
   const ctx = make_context({ emit: (e) => events.push(e) })
+  const { input } = fixture.request
+  if (typeof input !== 'string') {
+    throw new TypeError(`fixtures.test expects string inputs, got ${typeof input}`)
+  }
   const harness = make_mock_harness({
     responses: [
       {
-        match: fixture.request.input as string,
+        match: input,
         output: fixture.output,
         events: fixture.events,
       },
@@ -26,7 +30,7 @@ const observe_harness = async (fixture: ProviderEventFixture): Promise<ProviderE
   if (r.ok) expect(r.value.output).toBe(fixture.output)
   return events
     .filter((e) => e.type === 'provider')
-    .map((e) => (e as Extract<EngineEvent, { type: 'provider' }>).event)
+    .map((e) => e.event)
 }
 
 describe('provider-event fixtures', () => {

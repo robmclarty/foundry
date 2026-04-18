@@ -14,6 +14,13 @@ import type {
 } from 'foundry-core'
 import { harness_name as brand_harness_name, err, ok, safe_stringify, user_aborted, provider_error } from 'foundry-core'
 
+// A test-only globalThis flag that opts into the eager network-silence
+// guard. Declared here so the check at the use site stays plain-looking
+// without an `as { ... }` cast.
+declare global {
+  var __foundry_net_throw__: boolean | undefined
+}
+
 /**
  * Capabilities the mock declares by default. Tests override as needed.
  *
@@ -42,7 +49,10 @@ export const DEFAULT_MOCK_CAPABILITIES: ReadonlySet<Capability> = new Set<Capabi
  */
 export type MockResponse = {
   readonly match: string | RegExp | ((input: unknown) => boolean)
-  readonly output: unknown | ((input: unknown) => unknown)
+  // Either a literal value or a function that derives one from the input.
+  // Collapsed to `unknown` because the union with a function type is
+  // redundant; callers duck-type via `typeof output === 'function'`.
+  readonly output: unknown
   readonly events?: readonly ProviderEvent[]
   readonly latency_ms?: number
   readonly fail_with?: (config: AgentExecutionConfig) => Result<AgentOutput>
@@ -95,7 +105,7 @@ export const make_mock_harness = (config: MockHarnessConfig): Harness => {
       exec: AgentExecutionConfig,
       ctx: Context
     ): Promise<Result<AgentOutput>> => {
-      if (config.forbid_network) {
+      if (config.forbid_network === true) {
         guard_network_silence()
       }
       const match = find_response(responses, exec.input)
@@ -137,9 +147,7 @@ export const make_mock_harness = (config: MockHarnessConfig): Harness => {
       if (match.fail_with) return match.fail_with(exec)
 
       const output =
-        typeof match.output === 'function'
-          ? (match.output as (i: unknown) => unknown)(exec.input)
-          : match.output
+        typeof match.output === 'function' ? match.output(exec.input) : match.output
       return ok({ output })
     },
   }
@@ -172,8 +180,9 @@ const guard_network_silence = (): void => {
   // Throw eagerly if any remote side has already patched fetch/http to
   // something that we can detect. This is a belt-and-braces guard; the
   // real test uses vitest's module mocking to intercept.
-  const g = globalThis as unknown as { __foundry_net_throw__?: boolean }
-  if (g.__foundry_net_throw__) throw make_network_forbidden_error('globalThis guard active')
+  if (globalThis.__foundry_net_throw__ === true) {
+    throw make_network_forbidden_error('globalThis guard active')
+  }
 }
 
 const find_response = (

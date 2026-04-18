@@ -111,16 +111,14 @@ export const decode_line = (line: string): LineDecode => {
     return { kind: 'drop', reason: `non_json_line: ${preview(trimmed)}` }
   }
   const parsed = parse_tagged_object(trimmed)
-  switch (parsed.kind) {
-    case 'syntax_error':
-      return { kind: 'fatal', reason: parsed.message, raw: preview(trimmed) }
-    case 'shape_mismatch':
-      return { kind: 'drop', reason: `shape_mismatch: ${parsed.message}` }
-    case 'ok': {
-      const events = translate(parsed.value.type, parsed.value)
-      return { kind: 'events', events, raw: parsed.value }
-    }
+  if (parsed.kind === 'syntax_error') {
+    return { kind: 'fatal', reason: parsed.message, raw: preview(trimmed) }
   }
+  if (parsed.kind === 'shape_mismatch') {
+    return { kind: 'drop', reason: `shape_mismatch: ${parsed.message}` }
+  }
+  const events = translate(parsed.value.type, parsed.value)
+  return { kind: 'events', events, raw: parsed.value }
 }
 
 const translate = (type_field: string, raw: Record<string, unknown>): readonly ProviderEvent[] => {
@@ -195,7 +193,7 @@ const translate_user = (raw: Record<string, unknown>): readonly ProviderEvent[] 
 
 const message_stop_event = (raw: Record<string, unknown>): ProviderEvent => {
   const subtype = typeof raw['subtype'] === 'string' ? raw['subtype'] : undefined
-  return subtype ? { type: 'message_stop', reason: subtype } : { type: 'message_stop' }
+  return subtype !== undefined ? { type: 'message_stop', reason: subtype } : { type: 'message_stop' }
 }
 
 const usage_event_from_result = (raw: Record<string, unknown>): ProviderEvent | undefined => {

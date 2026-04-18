@@ -131,11 +131,11 @@ export const first_missing_capability = (
   supported: ReadonlySet<Capability>
 ): Capability | undefined => {
   const needed: Capability[] = []
-  if (exec.tools?.length) needed.push('tools')
-  if (exec.capabilities?.skills?.length) needed.push('skills')
-  if (exec.capabilities?.subagents?.length) needed.push('subagents')
-  if (exec.capabilities?.mcp?.length) needed.push('mcp')
-  if (exec.capabilities?.named_tools?.length) needed.push('named_tools')
+  if ((exec.tools?.length ?? 0) > 0) needed.push('tools')
+  if ((exec.capabilities?.skills?.length ?? 0) > 0) needed.push('skills')
+  if ((exec.capabilities?.subagents?.length ?? 0) > 0) needed.push('subagents')
+  if ((exec.capabilities?.mcp?.length ?? 0) > 0) needed.push('mcp')
+  if ((exec.capabilities?.named_tools?.length ?? 0) > 0) needed.push('named_tools')
   for (const cap of needed) {
     if (!supported.has(cap)) return cap
   }

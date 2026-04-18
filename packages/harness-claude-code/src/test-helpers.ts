@@ -103,7 +103,12 @@ const build_fake_process = (args: SpawnArgs, script: FakeSpawnScript): FakeSpawn
   // Stdin: capture writes for assertion; also let the script react.
   const stdin = new Writable({
     write(chunk, _encoding, callback): void {
-      const text = typeof chunk === 'string' ? chunk : Buffer.from(chunk as Uint8Array).toString('utf8')
+      const text =
+        typeof chunk === 'string'
+          ? chunk
+          : chunk instanceof Uint8Array
+            ? Buffer.from(chunk).toString('utf8')
+            : String(chunk)
       stdin_writes.push(text)
       if (script.on_tool_result) {
         const extra = script.on_tool_result(text)
@@ -157,7 +162,7 @@ const build_fake_process = (args: SpawnArgs, script: FakeSpawnScript): FakeSpawn
   // push follow-up chunks synchronously from stdin writes; defer the
   // exit one microtask so those land first.
   const schedule_immediate_exit = (): void => {
-    if (script.respect_signals) return
+    if (script.respect_signals === true) return
     if (has_on_tool_result) {
       queueMicrotask(() => unref_timer(setTimeout(emit_exit, 20)))
     } else {
@@ -166,7 +171,7 @@ const build_fake_process = (args: SpawnArgs, script: FakeSpawnScript): FakeSpawn
   }
 
   const schedule_delayed_exit = (): void => {
-    if (script.respect_signals) return
+    if (script.respect_signals === true) return
     const trailing = chunk_delay * Math.max(stdout_chunks.length, stderr_chunks.length) + 20
     unref_timer(setTimeout(emit_exit, trailing))
   }
@@ -192,8 +197,8 @@ const build_fake_process = (args: SpawnArgs, script: FakeSpawnScript): FakeSpawn
     const sig = signal ?? 'SIGTERM'
     signals_received.push(sig)
     if (exit_resolved) return false
-    if (script.respect_signals) {
-      if (sig === 'SIGTERM' && script.ignore_sigterm) {
+    if (script.respect_signals === true) {
+      if (sig === 'SIGTERM' && script.ignore_sigterm === true) {
         return true
       }
       const grace = sig === 'SIGTERM' ? (script.sigterm_grace_ms ?? 0) : 0
@@ -203,7 +208,7 @@ const build_fake_process = (args: SpawnArgs, script: FakeSpawnScript): FakeSpawn
         stderr.push(null)
         exit_emitter.emit('exit', {
           code: null,
-          signal: typeof sig === 'string' ? (sig as NodeJS.Signals) : 'SIGTERM',
+          signal: typeof sig === 'string' ? sig : 'SIGTERM',
         })
       }, grace)
     } else {
@@ -214,7 +219,7 @@ const build_fake_process = (args: SpawnArgs, script: FakeSpawnScript): FakeSpawn
         stderr.push(null)
         exit_emitter.emit('exit', {
           code: null,
-          signal: typeof sig === 'string' ? (sig as NodeJS.Signals) : 'SIGTERM',
+          signal: typeof sig === 'string' ? sig : 'SIGTERM',
         })
       }, 0)
     }
@@ -234,8 +239,7 @@ const build_fake_process = (args: SpawnArgs, script: FakeSpawnScript): FakeSpawn
 }
 
 const unref_timer = (t: ReturnType<typeof setTimeout>): void => {
-  const maybe_unref = t as unknown as { unref?: () => void }
-  if (typeof maybe_unref.unref === 'function') maybe_unref.unref()
+  if ('unref' in t && typeof t.unref === 'function') t.unref()
 }
 
 const push_stdout_chunks = (
