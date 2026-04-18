@@ -48,3 +48,7 @@ All exports live in `src/index.ts`:
 ## Status
 
 Pre-alpha. Shipped alongside the real harness as a first-class citizen.
+
+## License
+
+MIT. See [`LICENSE`](../../LICENSE) at the repo root.

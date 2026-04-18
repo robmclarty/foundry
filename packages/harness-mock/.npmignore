@@ -1,0 +1,35 @@
+# npm packs `files` from package.json when present; this .npmignore is a
+# belt-and-braces guard that also excludes artifacts from any accidental
+# pack without a files allowlist. Keep in sync with the "files" array.
+
+# source — consumers get dist/ only
+src/
+tsconfig*.json
+vitest.config.*
+.eslintrc*
+oxlint.json
+
+# tests, fixtures, snapshots
+**/*.test.ts
+**/*.spec.ts
+**/__tests__/**
+**/__fixtures__/**
+**/__snapshots__/**
+
+# build byproducts
+*.tsbuildinfo
+coverage/
+.vitest-cache/
+
+# source maps — spec §18 excludes these from the tarball
+**/*.map
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/
+
+# logs / env
+*.log
+.env
+.env.*

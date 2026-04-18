@@ -11,17 +11,21 @@ pnpm add foundry-core
 ## Quick start
 
 ```ts
-import { step, sequence, run, make_context, ok } from 'foundry-core'
+import { make_context, run, sequence, step, type Step } from 'foundry-core'
 
-const greet = step('greet', async (name: string) => `hello, ${name}`)
-const shout = step('shout', async (text: string) => ok(text.toUpperCase()))
+const greet = step<string, string>('greet', async (name) => `hello, ${name}`)
+const shout = step<string, string>('shout', async (text) => text.toUpperCase())
 
-const pipeline = sequence('pipeline', [greet, shout])
+const children: readonly Step<unknown, unknown>[] = [
+  greet as Step<unknown, unknown>,
+  shout as Step<unknown, unknown>,
+]
+const pipeline = sequence<string, string>('pipeline', children)
 
 const ctx = make_context()
 const result = await run(pipeline, 'world', ctx)
-if (result.ok) {
-  // result.value === 'HELLO, WORLD'
+if (result.ok && result.value !== 'HELLO, WORLD') {
+  throw new Error('pipeline did not greet-then-shout')
 }
 ```
 
@@ -46,3 +50,7 @@ The public API is exported from `src/index.ts`. Every symbol there carries a JSD
 ## Status
 
 Pre-alpha. Contracts are locked for the alpha; changes ripple downstream.
+
+## License
+
+MIT. See [`LICENSE`](../../LICENSE) at the repo root.

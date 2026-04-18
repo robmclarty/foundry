@@ -83,3 +83,7 @@ FOUNDRY_TEST_CLAUDE_LIVE=1 pnpm -F harness-claude-code test
 ## Status
 
 Alpha. The subprocess wiring, stream parser, tool loop, and error surface are all in place; the design is pinned by the shared fixtures in `harness-mock` so both harnesses emit the same `ProviderEvent` sequence for a matched input.
+
+## License
+
+MIT. See [`LICENSE`](../../LICENSE) at the repo root.

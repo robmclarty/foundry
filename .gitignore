@@ -18,10 +18,9 @@ coverage/
 !.vscode/settings.json
 !.vscode/extensions.json
 
-# env
-.env
-.env.local
-.env.*.local
+# env — all .env* ignored, .env.example whitelisted so it can be checked in
+.env*
+!.env.example
 
 # logs
 *.log

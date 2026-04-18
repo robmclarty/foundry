@@ -28,3 +28,7 @@ Phase 1 ships only a re-export of `with_feedback` from `foundry-core`. The subst
 ## Status
 
 Pre-alpha (shell).
+
+## License
+
+MIT. See [`LICENSE`](../../LICENSE) at the repo root.
