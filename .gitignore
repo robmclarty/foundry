@@ -32,11 +32,5 @@ pnpm-debug.log*
 .claude/settings.local.json
 .fallow/
 
-# ridgeline runtime state; build briefs and settings are tracked
-.ridgeline/*
-!.ridgeline/builds/
-!.ridgeline/builds/**
-!.ridgeline/settings.json
-
 # external harness task state (see docs/task-protocol.md)
 .foundry/
