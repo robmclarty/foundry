@@ -132,13 +132,13 @@ const build_specialist = (
   const prompt = step<SpecialistInput<string>, string>(
     `${id}_prompt`,
     async ({ query, gap, findings }) =>
-      `${tag}You are a ${angle} specialist (${expertise}).\n\nQuestion: ${query}\nAssigned gap: ${gap}\n\nExisting findings (${String(findings.length)}):\n${format_findings(findings)}\n\nInvestigate this gap concisely in 2-3 sentences. Stay in your lane; do not cover other specialists' angles.`
+      `${tag}You are a ${angle} specialist (${expertise}).\n\nQuestion: ${query}\nAssigned gap: ${gap}\n\nExisting findings (${String(findings.length)}):\n${format_findings(findings)}\n\nYou cannot ask clarifying questions — the user is not in the loop. If the gap hinges on information you don't have, enumerate the 2-3 most plausible scenarios and give a conditional recommendation under each ("if X, then… if Y, then…"). End with a concrete finding, never a request for input. 3-5 sentences. Stay in your lane; do not cover other specialists' angles.`
   )
   const investigator = agent<string, string>({
     id: `${id}_specialist_agent`,
     harness: h,
     model,
-    system: `You are a ${angle} specialist. Stay tightly focused on ${expertise}.`,
+    system: `You are a ${angle} specialist focused on ${expertise}. You produce findings, not questions: the user is not available, so you must reason across plausible scenarios and commit to conditional recommendations rather than asking for clarification.`,
   })
   return sequence<SpecialistInput<string>, string>(id, [
     prompt as Step<unknown, unknown>,
@@ -177,7 +177,7 @@ const build_synthesizer = (h: HarnessName, model: string): Step<SynthesizerInput
 export const build_workflow = (opts: WorkflowOptions = {}): Step<string, string> => {
   const h = opts.harness ?? MOCK_HARNESS
   const model = opts.model ?? MOCK_MODEL
-  const max_iterations = opts.max_iterations ?? 3
+  const max_iterations = opts.max_iterations ?? 5
 
   return research_cycle<string, string>('investigate', {
     gap_analyzer: build_gap_analyzer(h, model, max_iterations),
