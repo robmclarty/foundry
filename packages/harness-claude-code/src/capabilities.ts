@@ -105,7 +105,10 @@ const push_foundry_tool_flags = (argv: string[], tools: readonly Tool[]): void =
  * expect(inv.argv).toContain('--model')
  */
 export const build_claude_invocation = (exec: AgentExecutionConfig): ClaudeInvocation => {
-  const argv: string[] = ['--print', '--output-format', 'stream-json']
+  // `--verbose` is mandatory whenever `--print` is paired with
+  // `--output-format stream-json` — the CLI refuses to emit streaming
+  // events otherwise ("requires --verbose").
+  const argv: string[] = ['--print', '--output-format', 'stream-json', '--verbose']
   argv.push('--model', exec.model)
   argv.push('--append-system-prompt', exec.system)
   push_capability_flags(argv, exec.capabilities)

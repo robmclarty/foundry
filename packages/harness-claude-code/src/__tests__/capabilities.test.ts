@@ -41,7 +41,7 @@ describe('CLAUDE_CODE_CAPABILITIES', () => {
 })
 
 describe('build_claude_invocation', () => {
-  test('always emits --print --output-format stream-json --model --append-system-prompt', () => {
+  test('always emits --print --output-format stream-json --verbose --model --append-system-prompt', () => {
     const inv = build_claude_invocation(base)
 
     expect(inv.argv).toEqual(
@@ -49,6 +49,7 @@ describe('build_claude_invocation', () => {
         '--print',
         '--output-format',
         'stream-json',
+        '--verbose',
         '--model',
         'claude-haiku-4-5-20251001',
         '--append-system-prompt',
@@ -56,6 +57,14 @@ describe('build_claude_invocation', () => {
       ])
     )
     expect(inv.uses_stream_input).toBe(false)
+  })
+
+  test('includes --verbose (required by the CLI whenever --print pairs with --output-format stream-json)', () => {
+    // Regression: omitting --verbose made the CLI exit synchronously with
+    // "When using --print, --output-format=stream-json requires --verbose",
+    // surfacing as a vague provider_error.
+    const inv = build_claude_invocation(base)
+    expect(inv.argv).toContain('--verbose')
   })
 
   test('forwards --skill for each declared skill', () => {
