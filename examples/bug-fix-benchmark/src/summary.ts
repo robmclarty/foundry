@@ -1,9 +1,15 @@
 // Aggregates per-cell measurements into a printable table + a machine
-// -readable JSON blob. One cell per `(fixture, config)` pair.
+// -readable JSON blob. One cell per `(fixture, config)` pair. Pass rates
+// are rolled up per (config, tier) so harder fixtures can't hide under a
+// single global average.
 
 import type { EngineEvent } from 'foundry-core'
+import type { Tier } from './fixtures.ts'
 
 export type ConfigName = 'single-agent' | 'ensemble-3' | 'refine-loop-3'
+
+const CONFIG_ORDER: readonly ConfigName[] = ['single-agent', 'ensemble-3', 'refine-loop-3']
+const TIER_ORDER: readonly Tier[] = ['trivial', 'moderate', 'hard']
 
 /**
  * Measurement for a single `(fixture, config)` pair.
@@ -11,12 +17,14 @@ export type ConfigName = 'single-agent' | 'ensemble-3' | 'refine-loop-3'
  * @example
  * const cell: Cell = {
  *   fixture: 'off_by_one',
+ *   tier: 'trivial',
  *   config: 'single-agent',
  *   pass: true, tokens: 64, wall_ms: 12, iterations: 1,
  * }
  */
 export type Cell = {
   readonly fixture: string
+  readonly tier: Tier
   readonly config: ConfigName
   readonly pass: boolean
   readonly tokens: number
@@ -53,12 +61,13 @@ const count_refine_iterations = (
  *
  * @example
  * const cell = build_cell({
- *   fixture: 'off_by_one', config: 'refine-loop-3', pass: true,
+ *   fixture: 'off_by_one', tier: 'trivial', config: 'refine-loop-3', pass: true,
  *   wall_ms: 812, events, loop_step_id: 'refine_loop_off_by_one',
  * })
  */
 export const build_cell = (args: {
   readonly fixture: string
+  readonly tier: Tier
   readonly config: ConfigName
   readonly pass: boolean
   readonly wall_ms: number
@@ -66,6 +75,7 @@ export const build_cell = (args: {
   readonly loop_step_id?: string
 }): Cell => ({
   fixture: args.fixture,
+  tier: args.tier,
   config: args.config,
   pass: args.pass,
   tokens: sum_tokens(args.events),
@@ -77,6 +87,7 @@ export const build_cell = (args: {
 
 type AggregateRow = {
   readonly config: ConfigName
+  readonly tier: Tier | 'all'
   readonly pass_count: number
   readonly total: number
   readonly avg_tokens: number
@@ -84,32 +95,48 @@ type AggregateRow = {
   readonly avg_iterations: number
 }
 
+const roll_up = (cells: readonly Cell[]): AggregateRow => {
+  const pass_count = cells.filter((c) => c.pass).length
+  const total = cells.length
+  const avg_tokens = total === 0 ? 0 : cells.reduce((s, c) => s + c.tokens, 0) / total
+  const avg_wall_ms = total === 0 ? 0 : cells.reduce((s, c) => s + c.wall_ms, 0) / total
+  const avg_iterations =
+    total === 0 ? 0 : cells.reduce((s, c) => s + c.iterations, 0) / total
+  return {
+    config: cells[0]?.config ?? 'single-agent',
+    tier: 'all',
+    pass_count,
+    total,
+    avg_tokens,
+    avg_wall_ms,
+    avg_iterations,
+  }
+}
+
 const aggregate = (cells: readonly Cell[]): readonly AggregateRow[] => {
-  const configs: ConfigName[] = ['single-agent', 'ensemble-3', 'refine-loop-3']
-  return configs.map((config) => {
-    const subset = cells.filter((c) => c.config === config)
-    const total = subset.length
-    if (total === 0) {
-      return { config, pass_count: 0, total: 0, avg_tokens: 0, avg_wall_ms: 0, avg_iterations: 0 }
+  const rows: AggregateRow[] = []
+  for (const config of CONFIG_ORDER) {
+    for (const tier of TIER_ORDER) {
+      const subset = cells.filter((c) => c.config === config && c.tier === tier)
+      if (subset.length === 0) continue
+      rows.push({ ...roll_up(subset), config, tier })
     }
-    const pass_count = subset.filter((c) => c.pass).length
-    const avg_tokens = subset.reduce((s, c) => s + c.tokens, 0) / total
-    const avg_wall_ms = subset.reduce((s, c) => s + c.wall_ms, 0) / total
-    const avg_iterations = subset.reduce((s, c) => s + c.iterations, 0) / total
-    return { config, pass_count, total, avg_tokens, avg_wall_ms, avg_iterations }
-  })
+    const subset = cells.filter((c) => c.config === config)
+    if (subset.length > 0) rows.push({ ...roll_up(subset), config, tier: 'all' })
+  }
+  return rows
 }
 
 const pad = (s: string, n: number): string => (s.length >= n ? s : s + ' '.repeat(n - s.length))
 
-/** Render a compact ASCII table — one row per configuration. */
+/** Render a compact ASCII table — one row per (config × tier) plus a per-config total. */
 export const render_table = (cells: readonly Cell[]): string => {
   const rows = aggregate(cells)
-  const header = `${pad('config', 16)} ${pad('pass', 10)} ${pad('avg_tokens', 12)} ${pad('avg_wall_ms', 12)} ${pad('avg_iter', 10)}`
+  const header = `${pad('config', 16)} ${pad('tier', 10)} ${pad('pass', 10)} ${pad('avg_tokens', 12)} ${pad('avg_wall_ms', 12)} ${pad('avg_iter', 10)}`
   const lines = [header, '-'.repeat(header.length)]
   for (const r of rows) {
     lines.push(
-      `${pad(r.config, 16)} ${pad(`${r.pass_count} / ${r.total}`, 10)} ${pad(
+      `${pad(r.config, 16)} ${pad(r.tier, 10)} ${pad(`${r.pass_count} / ${r.total}`, 10)} ${pad(
         r.avg_tokens.toFixed(0),
         12
       )} ${pad(r.avg_wall_ms.toFixed(0), 12)} ${pad(r.avg_iterations.toFixed(1), 10)}`

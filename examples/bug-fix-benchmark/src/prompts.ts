@@ -33,7 +33,14 @@ Reply with the entire fixed contents of fix.mjs only.`
 export const build_synth_text = (fixture: Fixture, joined_proposals: string): string =>
   `SYNTH[${fixture.name}]
 Three candidate fixes were produced for the same bug. Pick or merge them
-into one that passes the test. Output the entire final source only.
+into one that passes the test.
+
+Output rules (non-negotiable):
+- Reply with the final fix.mjs contents ONLY.
+- No preamble ("All three are identical...", "Candidate N is best..."), no trailing commentary, no ranking.
+- If you must record reasoning, put it in a JS comment inside the file.
+- No markdown, no code fences.
+
 Test file:
 ${fixture.test_source}
 Candidates:

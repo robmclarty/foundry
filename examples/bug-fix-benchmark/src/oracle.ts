@@ -21,10 +21,53 @@ export type OracleResult = {
 
 const NODE_TEST_TIMEOUT_MS = 10_000
 
-const strip_code_fences = (raw: string): string => {
-  // Agents often wrap answers in ```js ... ``` even when asked not to.
-  const fenced = raw.match(/^```(?:\w+)?\n([\s\S]*?)\n```\s*$/)
-  return fenced ? (fenced[1] ?? raw) : raw
+const FENCE_RE = /```(?:[\w+-]+)?\n?([\s\S]*?)\n?```/g
+
+/**
+ * Extract an executable JS source from a raw agent response. Agents are
+ * told to return source-only, but synthesizers in particular tend to
+ * narrate their choice before emitting the code. The strategy:
+ *
+ * 1. Scan every ```-fenced block and return the *last* one. Synthesizers
+ *    narrate first, code last; proposers rarely fence at all, in which
+ *    case this arm is skipped. Long content wins over short, to avoid
+ *    accidentally choosing an inline ```value``` in prose.
+ * 2. If no fence matches, strip a leading prose paragraph: if the first
+ *    non-blank line doesn't look like JS, drop lines until one does.
+ *    Heuristic: JS lines start with `import`, `export`, `const`, `let`,
+ *    `var`, `function`, `//`, `/*`, or an identifier followed by `=` or `(`.
+ * 3. Fall back to the trimmed raw string. `node --test` will surface a
+ *    parse error and the refine_loop can iterate on that.
+ */
+export const extract_source = (raw: string): string => {
+  const candidates: string[] = []
+  let m: RegExpExecArray | null
+  FENCE_RE.lastIndex = 0
+  while ((m = FENCE_RE.exec(raw)) !== null) {
+    const body = m[1]
+    if (typeof body === 'string' && body.trim().length > 0) candidates.push(body)
+  }
+  if (candidates.length > 0) {
+    let best = candidates[candidates.length - 1] ?? ''
+    for (const c of candidates) {
+      if (c.length > best.length * 2) best = c
+    }
+    return best
+  }
+
+  const lines = raw.split('\n')
+  const js_start = /^(?:\s*)(?:import|export|const|let|var|function|\/\/|\/\*|[A-Za-z_$][\w$]*\s*[=(])/
+  let first_js = -1
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i]
+    if (line !== undefined && js_start.test(line)) {
+      first_js = i
+      break
+    }
+  }
+  if (first_js > 0) return lines.slice(first_js).join('\n')
+
+  return raw.trim()
 }
 
 /**
@@ -40,7 +83,7 @@ export const apply_and_test = async (
   proposed_source: string,
   test_source: string
 ): Promise<OracleResult> => {
-  const source = strip_code_fences(proposed_source)
+  const source = extract_source(proposed_source)
   const dir = mkdtempSync(resolve_path(tmpdir(), 'foundry-bugfix-'))
   try {
     const fix_path = resolve_path(dir, 'fix.mjs')

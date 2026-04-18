@@ -32,8 +32,13 @@ import { sigil_line } from './sigils.ts'
 
 const MOCK_HARNESS_NAME = harness_name('mock')
 const MOCK_MODEL = 'mock-small'
-const CLAUDE_CODE_MODEL = 'claude-haiku-4-5-20251001'
+const CLAUDE_CODE_MODEL_HAIKU = 'claude-haiku-4-5-20251001'
+const CLAUDE_CODE_MODEL_OPUS = 'claude-opus-4-7'
 const USE_CLAUDE_CODE = process.env['FOUNDRY_HARNESS'] === 'claude-code'
+const CLAUDE_CODE_MODEL =
+  process.env['FOUNDRY_BENCHMARK_MODEL'] === 'opus'
+    ? CLAUDE_CODE_MODEL_OPUS
+    : CLAUDE_CODE_MODEL_HAIKU
 
 type Runtime = {
   readonly harness: Harness
@@ -101,6 +106,7 @@ const run_cell = async (
   )
   return build_cell({
     fixture: fixture.name,
+    tier: fixture.tier,
     config: config.name,
     pass,
     wall_ms,
@@ -158,7 +164,10 @@ export const build_mock_runtime = (): Runtime => ({
 })
 
 export type { Cell, ConfigName } from './summary.ts'
-export type { Fixture, FixtureName } from './fixtures.ts'
+export type { Fixture, FixtureName, Tier } from './fixtures.ts'
+export { load_fixtures } from './fixtures.ts'
+export { extract_source } from './oracle.ts'
+export { build_mock_responses_with_broken_propose } from './mock_responses.ts'
 
 const is_main =
   typeof process !== 'undefined' &&
