@@ -83,7 +83,19 @@
       "cacheCreationInputTokens": 250883,
       "durationMs": 915099,
       "timestamp": "2026-04-18T04:48:15.012Z"
+    },
+    {
+      "phase": "01-runnable-core",
+      "role": "reviewer",
+      "attempt": 1,
+      "costUsd": 6.276617650000001,
+      "inputTokens": 90,
+      "outputTokens": 22446,
+      "cacheReadInputTokens": 7292991,
+      "cacheCreationInputTokens": 256212,
+      "durationMs": 542328,
+      "timestamp": "2026-04-18T04:57:17.479Z"
     }
   ],
-  "totalCostUsd": 40.23721449999999
+  "totalCostUsd": 46.51383214999999
 }

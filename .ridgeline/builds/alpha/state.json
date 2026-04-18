@@ -13,12 +13,12 @@
   "phases": [
     {
       "id": "01-runnable-core",
-      "status": "reviewing",
+      "status": "complete",
       "checkpointTag": "ridgeline/checkpoint/alpha/01-runnable-core",
-      "completionTag": null,
+      "completionTag": "ridgeline/phase/alpha/01-runnable-core",
       "retries": 0,
-      "duration": null,
-      "completedAt": null,
+      "duration": 4194280,
+      "completedAt": "2026-04-18T04:57:17.536Z",
       "failedAt": null
     },
     {
