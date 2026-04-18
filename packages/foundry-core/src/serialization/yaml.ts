@@ -32,12 +32,20 @@ export const yaml_to_descriptor = (yaml_text: string): StepDescriptor => {
 /**
  * Serialize to JSON with the stable field order (useful for diff-friendly
  * snapshots).
+ *
+ * @example
+ * const json = descriptor_to_json(my_step.describe())
+ * console.log(json)
  */
 export const descriptor_to_json = (desc: StepDescriptor): string =>
   JSON.stringify(normalize_descriptor(desc), null, 2)
 
 /**
- * Parse a JSON string into a descriptor.
+ * Parse a JSON string produced by {@link descriptor_to_json} back into a
+ * descriptor.
+ *
+ * @example
+ * const desc = json_to_descriptor(json_text)
  */
 export const json_to_descriptor = (json_text: string): StepDescriptor =>
   JSON.parse(json_text) as StepDescriptor

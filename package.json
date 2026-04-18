@@ -26,7 +26,7 @@
     "lint:claude": "cclint --fail-on error",
     "test": "vitest run",
     "test:watch": "vitest",
-    "coverage": "vitest run --coverage",
+    "coverage": "pnpm -r --if-present run test:coverage",
     "scaffold:package": "node --experimental-strip-types tools/scaffold/package.ts",
     "scaffold:app": "node --experimental-strip-types tools/scaffold/app.ts",
     "clean": "pnpm -r exec rm -rf dist .turbo coverage tsconfig.tsbuildinfo && rm -rf node_modules/.cache"

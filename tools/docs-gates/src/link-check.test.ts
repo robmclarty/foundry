@@ -48,31 +48,42 @@ const strip_fragment = (target: string): string => target.replace(/[#?].*$/, '')
 
 type BrokenLink = { file: string; target: string }
 
+// Resolve a single raw link target against the file it appeared in. Returns
+// null if the target is external, a bare fragment, or an empty string — any
+// of which the link-check should skip — or a BrokenLink record if the path
+// does not exist on disk. Broken out of the test body to keep the top-level
+// control flow below the fallow complexity ceiling.
+const check_link = (
+  raw_target: string,
+  base: string,
+  file_rel: string
+): BrokenLink | null => {
+  const target = raw_target.trim()
+  if (!target) return null
+  if (is_external(target)) return null
+  if (target.startsWith('#')) return null
+  const stripped = strip_fragment(target)
+  const abs = isAbsolute(stripped)
+    ? join(repo_root, stripped.replace(/^\//, ''))
+    : resolve(base, stripped)
+  if (!existsSync(abs)) return { file: file_rel, target }
+  const st = statSync(abs)
+  // Directories and files both count as resolved; anything else (broken
+  // symlink, device node, etc.) is broken.
+  if (!st.isDirectory() && !st.isFile()) return { file: file_rel, target }
+  return null
+}
+
 describe('link-check gate', () => {
   test('every internal markdown link resolves to an existing path', () => {
     const broken: BrokenLink[] = []
     for (const file of collect_md_files(repo_root)) {
       const body = readFileSync(file, 'utf8')
       const base = dirname(file)
+      const file_rel = relative(repo_root, file)
       for (const match of body.matchAll(LINK_RE)) {
-        const raw_target = (match[1] ?? '').trim()
-        if (!raw_target) continue
-        if (is_external(raw_target)) continue
-        if (raw_target.startsWith('#')) continue
-        const target = strip_fragment(raw_target)
-        const abs = isAbsolute(target)
-          ? join(repo_root, target.replace(/^\//, ''))
-          : resolve(base, target)
-        if (!existsSync(abs)) {
-          broken.push({ file: relative(repo_root, file), target: raw_target })
-          continue
-        }
-        // If the target is a directory, treat it as resolved — GitHub's
-        // markdown rendering does the same.
-        const st = statSync(abs)
-        if (!st.isDirectory() && !st.isFile()) {
-          broken.push({ file: relative(repo_root, file), target: raw_target })
-        }
+        const result = check_link(match[1] ?? '', base, file_rel)
+        if (result !== null) broken.push(result)
       }
     }
     const formatted = broken.map((b) => `${b.file} -> ${b.target}`)
