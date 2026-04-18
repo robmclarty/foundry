@@ -62,7 +62,8 @@ const apply_substitutions_recursively = async (
 
 // Templates ship as .mts so they syntax-check as ESM standalone. Scaffolded
 // packages live inside "type": "module" packages where plain .ts is fine and
-// matches the rest of the repo's idiom — rename on the way out.
+// matches the rest of the repo's idiom — rename on the way out, and rewrite
+// any .mts import specifiers to .ts so the scaffolded code resolves.
 const rename_mts_to_ts_recursively = async (dir: string): Promise<void> => {
   const entries = await readdir(dir, { withFileTypes: true })
   for (const entry of entries) {
@@ -73,6 +74,11 @@ const rename_mts_to_ts_recursively = async (dir: string): Promise<void> => {
     }
     if (entry.name.endsWith('.mts')) {
       const renamed = full.slice(0, -'.mts'.length) + '.ts'
+      const text = await readFile(full, 'utf8')
+      const rewritten = text
+        .replaceAll(".mts'", ".ts'")
+        .replaceAll('.mts"', '.ts"')
+      if (rewritten !== text) await writeFile(full, rewritten, 'utf8')
       await rename(full, renamed)
     }
   }
