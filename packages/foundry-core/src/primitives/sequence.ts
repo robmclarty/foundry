@@ -28,7 +28,9 @@ export const sequence = <I = unknown, O = unknown>(
   const first = children[0]
   const last = children[children.length - 1]
   if (first === undefined || last === undefined) {
-    throw new Error(`sequence ${id}: needs at least one child`)
+    // Construction-time arg validation; factory cannot return Result because
+    // its type is Step<I, O>.
+    throw new Error(`sequence ${id}: needs at least one child`) // ast-grep-ignore: no-throw-in-step
   }
   // The composer promises Step<I, O> at its public boundary; internally the
   // children are Step<unknown, unknown> because they're arbitrary. The

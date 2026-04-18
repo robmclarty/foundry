@@ -1,0 +1,17 @@
+id: no-extends-inheritance
+valid:
+  - |
+    interface Base { id: string }
+    interface Extended extends Base { name: string }
+  - |
+    type Animal = { kind: string }
+    type Cat = { animal: Animal; meow: () => void }
+invalid:
+  - |
+    class Dog extends Animal {
+      bark() {}
+    }
+  - |
+    class Square extends Shape implements Printable {
+      area() { return 1 }
+    }

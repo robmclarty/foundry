@@ -1,0 +1,28 @@
+id: no-require
+language: TypeScript
+severity: error
+message: "Use ESM imports: `import { x } from 'pkg'` — not `require('pkg')` or `module.exports`. See docs/conventions.md#esm-only."
+note: |
+  Packages are ESM-only (`\"type\": \"module\"` everywhere). CommonJS (`require`,
+  `module.exports`, `exports.foo`) mixes badly with ESM and defeats
+  `verbatimModuleSyntax`.
+
+  Legitimate escape hatch: dynamic `import('...')` for conditional or deferred
+  loading. Static `require()` is never correct in this codebase.
+
+rule:
+  any:
+    - pattern: require($$$A)
+    - pattern: module.exports = $_
+    - pattern: module.exports.$_ = $_
+    - pattern: exports.$_ = $_
+
+files:
+  - "apps/**/*.ts"
+  - "packages/**/*.ts"
+  - "tools/**/*.ts"
+
+ignores:
+  - "**/*.d.ts"
+  - "**/dist/**"
+  - "**/node_modules/**"

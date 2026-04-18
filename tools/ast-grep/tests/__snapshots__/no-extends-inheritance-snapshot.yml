@@ -1,0 +1,20 @@
+id: no-extends-inheritance
+snapshots:
+  ? |
+    class Dog extends Animal {
+      bark() {}
+    }
+  : labels:
+    - source: extends Animal
+      style: primary
+      start: 10
+      end: 24
+  ? |
+    class Square extends Shape implements Printable {
+      area() { return 1 }
+    }
+  : labels:
+    - source: extends Shape implements Printable
+      style: primary
+      start: 13
+      end: 47

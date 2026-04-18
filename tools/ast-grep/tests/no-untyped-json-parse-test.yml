@@ -1,0 +1,14 @@
+id: no-untyped-json-parse
+valid:
+  - |
+    const user = USER_SCHEMA.parse(JSON.parse(raw))
+  - |
+    const payload = schema.safeParse(JSON.parse(data))
+invalid:
+  - |
+    const raw = '{}'
+    const x = JSON.parse(raw)
+  - |
+    const run = () => {
+      return JSON.parse(text)
+    }

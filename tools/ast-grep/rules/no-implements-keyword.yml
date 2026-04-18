@@ -1,0 +1,24 @@
+id: no-implements-keyword
+language: TypeScript
+severity: error
+message: "Don't use `implements`. Use a record type and free functions: `type counter = { increment: () => counter }`. See docs/conventions.md#functional-and-procedural-no-classes."
+note: |
+  `class Foo implements Bar` requires a class, which this project bans. If you
+  want a type to have a known shape, declare a `type` and have functions return
+  values that satisfy it — TypeScript's structural typing checks the shape.
+
+  Interface-to-interface extension (`interface A extends B`) is fine and is not
+  caught by this rule. Only `class ... implements ...` is flagged.
+
+rule:
+  kind: implements_clause
+
+files:
+  - "apps/**/*.ts"
+  - "packages/**/*.ts"
+  - "tools/**/*.ts"
+
+ignores:
+  - "**/*.d.ts"
+  - "**/dist/**"
+  - "**/node_modules/**"

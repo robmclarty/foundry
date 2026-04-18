@@ -1,0 +1,20 @@
+id: no-require
+valid:
+  - |
+    import { readFile } from 'node:fs/promises'
+    export const x = 1
+  - |
+    const mod = await import('some-pkg')
+  - |
+    export { foo } from './bar.ts'
+invalid:
+  - |
+    const fs = require('fs')
+  - |
+    const { readFile } = require('node:fs')
+  - |
+    module.exports = { foo: 1 }
+  - |
+    module.exports.bar = 2
+  - |
+    exports.baz = 3

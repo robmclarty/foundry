@@ -1,0 +1,37 @@
+id: no-require
+snapshots:
+  ? |
+    const fs = require('fs')
+  : labels:
+    - source: require('fs')
+      style: primary
+      start: 11
+      end: 24
+  ? |
+    const { readFile } = require('node:fs')
+  : labels:
+    - source: require('node:fs')
+      style: primary
+      start: 21
+      end: 39
+  ? |
+    exports.baz = 3
+  : labels:
+    - source: exports.baz = 3
+      style: primary
+      start: 0
+      end: 15
+  ? |
+    module.exports = { foo: 1 }
+  : labels:
+    - source: 'module.exports = { foo: 1 }'
+      style: primary
+      start: 0
+      end: 27
+  ? |
+    module.exports.bar = 2
+  : labels:
+    - source: module.exports.bar = 2
+      style: primary
+      start: 0
+      end: 22

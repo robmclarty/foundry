@@ -12,7 +12,8 @@ note: |
 
   This rule is a warning (not an error) because some legitimate uses exist
   (parsing a file you just serialized yourself). If you see this and the use
-  is legitimate, add `// ast-grep-ignore-next-line no-untyped-json-parse`.
+  is legitimate, append a trailing
+  `// ast-grep-ignore: no-untyped-json-parse` comment to the JSON.parse line.
 
 rule:
   pattern: JSON.parse($$$A)

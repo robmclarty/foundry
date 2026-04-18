@@ -1,0 +1,29 @@
+id: no-throw-in-step
+language: TypeScript
+severity: error
+message: "Steps return `Result<T>`, they don't throw. Use `err({ tag: 'provider_error', message, detail })`. See docs/conventions.md#result-discipline-load-bearing."
+note: |
+  Foundry primitives surface failure through the `Result<T>` type from
+  `foundry-core` (`ok(value)` or `err(step_error)`). A thrown exception is a bug:
+  the engine catches it and wraps it in `provider_error`, but that path should
+  be unreachable in normal code.
+
+  Scope note: this rule fires only on `packages/foundry-core/src/primitives/**`
+  because every function in a primitive is on a step-execution path. Composite
+  builders in `workflows-standard/` often validate constructor arguments by
+  throwing, which is legitimate (construction-time, not step-boundary). If you
+  need per-file guarantees in another package, write a scoped sibling rule.
+
+rule:
+  kind: throw_statement
+
+files:
+  - "packages/foundry-core/src/primitives/**/*.ts"
+
+ignores:
+  - "**/__tests__/**"
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/*.d.ts"
+  - "**/dist/**"
+  - "**/node_modules/**"

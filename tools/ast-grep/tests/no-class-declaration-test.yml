@@ -1,0 +1,16 @@
+id: no-class-declaration
+valid:
+  - |
+    type Counter = { count: number }
+    const increment = (c: Counter): Counter => ({ count: c.count + 1 })
+  - |
+    interface User { id: string; name: string }
+invalid:
+  - |
+    class Counter {
+      count = 0
+    }
+  - |
+    abstract class Shape {
+      abstract area(): number
+    }

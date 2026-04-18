@@ -1,0 +1,13 @@
+id: no-cross-package-relative-import
+valid:
+  - |
+    import { fn } from '@app/other-lib'
+  - |
+    import { sibling } from '../sibling.ts'
+  - |
+    import { deep } from '../../inside-pkg/file.ts'
+invalid:
+  - |
+    import { fn } from '../../../other-package/src/fn.ts'
+  - |
+    import type { T } from '../../../../other/src/types.ts'

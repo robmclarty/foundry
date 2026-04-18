@@ -1,0 +1,22 @@
+id: no-throw-in-step
+valid:
+  - |
+    const run = async () => {
+      if (!ok) return err({ tag: 'provider_error', message: 'bad' })
+      return ok(value)
+    }
+  - |
+    const map_result = <T, U>(r: Result<T>, f: (t: T) => U): Result<U> => {
+      if (r.ok) return { ok: true, value: f(r.value) }
+      return r
+    }
+invalid:
+  - |
+    const run = () => {
+      throw new Error('nope')
+    }
+  - |
+    const check = (x: number) => {
+      if (x < 0) throw new RangeError('negative')
+      return x
+    }

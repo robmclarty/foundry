@@ -61,7 +61,9 @@ export const branch = <I = unknown, O = unknown>(
   options?: BranchOptions<I, O>
 ): Step<I, O> => {
   if (arms.length === 0 && !fallback) {
-    throw new Error(`branch ${id}: needs at least one arm or a fallback`)
+    // Construction-time arg validation; factory cannot return Result because
+    // its type is Step<I, O>.
+    throw new Error(`branch ${id}: needs at least one arm or a fallback`) // ast-grep-ignore: no-throw-in-step
   }
   const input_schema = options?.input_schema ??
     arms[0]?.body.input_schema ??

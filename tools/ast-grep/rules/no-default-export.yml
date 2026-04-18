@@ -8,8 +8,9 @@ note: |
   `import whatever from './f'`, which makes cross-file search unreliable.
 
   Exception: framework-mandated default exports (Next.js pages, Vite config,
-  etc.) can be allowed per-file via // ast-grep-ignore-next-line or by adding
-  the path to `ignores` below.
+  etc.) can be allowed per-file by adding a trailing
+  `// ast-grep-ignore: no-default-export` comment on the offending line, or
+  by adding the path to `ignores` below.
 
 rule:
   any:

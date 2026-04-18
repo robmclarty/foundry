@@ -1,0 +1,18 @@
+id: no-implements-keyword
+valid:
+  - |
+    type Counter = { count: number }
+    const increment = (c: Counter): Counter => ({ count: c.count + 1 })
+  - |
+    interface Animal { speak(): string }
+    interface Dog extends Animal { breed: string }
+invalid:
+  - |
+    class Foo implements Bar {
+      x = 1
+    }
+  - |
+    class Service implements Runner, Printer {
+      run() {}
+      print() {}
+    }

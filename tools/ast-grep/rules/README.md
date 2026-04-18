@@ -4,15 +4,19 @@ Project-specific structural lints. These grow over time as friction emerges — 
 
 ## The rules that ship with this template
 
-| Rule                              | Catches                                                     |
-|-----------------------------------|-------------------------------------------------------------|
-| `no-class-declaration`            | `class X { ... }` anywhere in source                        |
-| `no-extends-inheritance`          | `class X extends Y` (belt-and-suspenders)                    |
-| `no-this-keyword`                 | runtime `this` references                                   |
-| `no-default-export`               | `export default ...` in source files                        |
-| `no-cross-package-relative-import`| `import ... from '../../../other-package'`                  |
-| `no-console-in-packages`          | console calls in `packages/*` (apps are fine)                |
-| `no-untyped-json-parse`           | `JSON.parse` not wrapped in a Zod schema (warning)          |
+| Rule                              | Catches                                                                          |
+|-----------------------------------|----------------------------------------------------------------------------------|
+| `no-class-declaration`            | `class X { ... }` anywhere in source                                              |
+| `no-extends-inheritance`          | `class X extends Y` (belt-and-suspenders)                                         |
+| `no-implements-keyword`           | `class X implements Y` (caught even if somebody bypasses `no-class-declaration`)  |
+| `no-this-keyword`                 | runtime `this` references                                                         |
+| `no-default-export`               | `export default ...` in source files                                              |
+| `no-cross-package-relative-import`| `import ... from '../../../other-package'`                                        |
+| `no-console-in-packages`          | console calls in `packages/*` (apps are fine)                                     |
+| `no-untyped-json-parse`           | `JSON.parse` not wrapped in a Zod schema (warning)                                |
+| `no-require`                      | CommonJS `require(...)` / `module.exports` / `exports.foo` — ESM-only enforcement |
+| `no-throw-in-step`                | `throw` statements in `packages/foundry-core/src/primitives/**`; use `Result<T>`  |
+| `tests-in-tests-folder`           | `*.test.ts` / `*.spec.ts` files outside a sibling `__tests__/` directory          |
 
 ## How rules fit into the overall strategy
 
@@ -61,6 +65,6 @@ The four options, in preference order:
 1. **Fix the code.** Usually the rule is right.
 2. **Fix the rule.** If the rule has a false positive, make it more precise. This is how the rule improves.
 3. **Narrow with `ignores`.** If a specific directory or file genuinely shouldn't have the rule applied, add it to the rule's `ignores` field with a comment explaining why.
-4. **Suppress with `// ast-grep-ignore-next-line <rule-id>`.** Last resort, only when the exception is truly local.
+4. **Suppress with a trailing `// ast-grep-ignore: <rule-id>` comment on the offending line.** Last resort, only when the exception is truly local. The colon-and-rule-id form is required — bare `ast-grep-ignore` (no rule ID) is itself banned by ast-grep's built-in `no-suppress-all` check, because global suppressions are too broad to review later.
 
 Never silently delete a rule because it's inconvenient. If a rule becomes consistently wrong, it's evidence the decision behind it needs to be revisited — open an ADR in `docs/decisions/` and discuss.

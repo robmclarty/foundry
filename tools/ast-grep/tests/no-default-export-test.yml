@@ -1,0 +1,17 @@
+id: no-default-export
+valid:
+  - |
+    export const foo = () => 1
+  - |
+    export { bar } from './bar.ts'
+  - |
+    export type User = { id: string }
+invalid:
+  - |
+    const foo = 1
+    export default foo
+  - |
+    export default function bar() { return 1 }
+  - |
+    const qux = 2
+    export { qux as default }

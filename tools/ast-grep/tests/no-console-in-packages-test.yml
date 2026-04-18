@@ -1,0 +1,19 @@
+id: no-console-in-packages
+valid:
+  - |
+    export const make = (opts: { log: (m: string) => void }) => {
+      opts.log('hi')
+    }
+  - |
+    export const to_diagnostics = () => ({ messages: ['hi'] })
+invalid:
+  - |
+    export const run = () => { console.log('hello') }
+  - |
+    const fail = () => { console.error('boom') }
+  - |
+    const warn_user = () => { console.warn('careful') }
+  - |
+    const info = () => { console.info('fyi') }
+  - |
+    const dbg = () => { console.debug('dbg') }

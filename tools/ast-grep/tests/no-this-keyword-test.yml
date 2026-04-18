@@ -1,0 +1,14 @@
+id: no-this-keyword
+valid:
+  - |
+    type Counter = { count: number }
+    const increment = (c: Counter): Counter => ({ count: c.count + 1 })
+  - |
+    const format = (self: { id: string }) => self.id
+invalid:
+  - |
+    const incr = function () {
+      return this.count + 1
+    }
+  - |
+    const get = () => this.value

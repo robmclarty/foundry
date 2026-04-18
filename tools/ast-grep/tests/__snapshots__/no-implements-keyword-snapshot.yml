@@ -1,0 +1,21 @@
+id: no-implements-keyword
+snapshots:
+  ? |
+    class Foo implements Bar {
+      x = 1
+    }
+  : labels:
+    - source: implements Bar
+      style: primary
+      start: 10
+      end: 24
+  ? |
+    class Service implements Runner, Printer {
+      run() {}
+      print() {}
+    }
+  : labels:
+    - source: implements Runner, Printer
+      style: primary
+      start: 14
+      end: 40

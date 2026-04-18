@@ -72,16 +72,14 @@ const assert_pure_filesystem = (step: Step<unknown, unknown>, role: string): voi
 const walk_descriptor = (desc: StepDescriptor, role: string): void => {
   const primitive = (desc.config as { primitive?: string; pure_filesystem?: boolean }).primitive
   const pure = (desc.config as { pure_filesystem?: boolean }).pure_filesystem
+  // Pre-flight descriptor validation at factory time; walk_descriptor is
+  // called before the step runs, not inside run(), so the no-throw-in-step
+  // constraint does not apply here.
   if (desc.kind === 'composite' && primitive !== undefined && !ALLOWED_PRIMITIVES.has(primitive)) {
-    throw new Error(
-      `shadow_eval: ${role} uses composite primitive "${primitive}" outside the allowed set`
-    )
+    throw new Error(`shadow_eval: ${role} uses composite primitive "${primitive}" outside the allowed set`) // ast-grep-ignore: no-throw-in-step
   }
   if (desc.kind === 'script' && primitive === undefined && pure !== true) {
-    throw new Error(
-      `shadow_eval: ${role} contains a custom script "${desc.id}" that did not declare pure_filesystem: true; ` +
-        `shadow_eval forbids steps that mutate state outside the repo`
-    )
+    throw new Error(`shadow_eval: ${role} contains a custom script "${desc.id}" that did not declare pure_filesystem: true; shadow_eval forbids steps that mutate state outside the repo`) // ast-grep-ignore: no-throw-in-step
   }
   if (desc.kind === 'agent') {
     // Agents may read and write files through tool calls, but they do not

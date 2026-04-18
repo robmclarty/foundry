@@ -1,0 +1,21 @@
+id: no-throw-in-step
+snapshots:
+  ? |
+    const check = (x: number) => {
+      if (x < 0) throw new RangeError('negative')
+      return x
+    }
+  : labels:
+    - source: throw new RangeError('negative')
+      style: primary
+      start: 44
+      end: 76
+  ? |
+    const run = () => {
+      throw new Error('nope')
+    }
+  : labels:
+    - source: throw new Error('nope')
+      style: primary
+      start: 22
+      end: 45
