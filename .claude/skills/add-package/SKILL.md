@@ -38,13 +38,13 @@ If you're not sure, it's a package. Apps that turn out to have reusable cores ca
    ```
    Names are lowercase, kebab-case, and become `@app/<name>` (apps) or `@app/<name>` for public libs. Shared-infra libraries use `@repo/<name>`.
 
-2. **Check the result.** The scaffolder writes `package.json`, `tsconfig.json`, `src/index.ts` (or `src/main.ts` for apps), a colocated test file, and registers the package in the root `tsconfig.json` `references` array.
+2. **Check the result.** The scaffolder writes `package.json`, `tsconfig.json`, `src/index.ts` (or `src/main.ts` for apps), a sibling `src/__tests__/` folder with its paired test file, and registers the package in the root `tsconfig.json` `references` array.
 
 3. **Run `pnpm install`** at the repo root to wire up the new workspace. The scaffolder prompts you to do this but does not run it for you — surprise installs are annoying.
 
 4. **Run `pnpm check`** before writing any logic. Confirms the skeleton typechecks, lints, and tests clean. If it doesn't, the scaffolder has a bug — fix it rather than patching the output.
 
-5. **Implement the thing.** Put the public API in `src/index.ts`. One export per file inside `src/`; the index re-exports what's public. Tests colocated as `foo.test.ts` next to `foo.ts`.
+5. **Implement the thing.** Put the public API in `src/index.ts`. One export per file inside `src/`; the index re-exports what's public. Tests live in `__tests__/` folders colocated next to the sources they cover — `foo.ts` pairs with `__tests__/foo.test.ts` in the same directory.
 
 6. **If you're adding a cross-package dependency**, use the workspace protocol:
    ```json

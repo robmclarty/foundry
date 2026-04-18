@@ -14,13 +14,13 @@ The repo's linter configs, `docs/architecture.md`, `docs/conventions.md`, `docs/
 pnpm check
 ```
 
-Runs, in parallel where safe: `tsc --noEmit`, `oxlint`, `ast-grep scan`, `markdownlint-cli2`, `knip`, `fallow audit`, `agnix`, and `vitest run`. Exits non-zero on any failure. Target wall time under 10 seconds on a small repo.
+Runs, in parallel where safe: `tsc --noEmit`, `tsgo` (non-blocking preview), `oxlint`, `ast-grep scan`, `agnix`, `markdownlint-cli2`, and `vitest run --changed HEAD~1`. Exits non-zero on any blocking failure. Target wall time under 10 seconds on a small repo.
 
 Variants:
 
-- `pnpm check:fast` — typecheck + oxlint + ast-grep + vitest related-to-changed. Use during tight inner loops.
-- `pnpm check:full` — adds `knip --strict` and `fallow` full scan. Use before committing.
-- `pnpm check:json` — same analyzers, NDJSON diagnostics on stdout. For external harnesses; schema in ADR 0002.
+- `pnpm check:fast` — alias for `pnpm check`. Use during tight inner loops.
+- `pnpm check:full` — adds `knip --strict`, `fallow audit`, `tsgolint`, and the full `vitest run` (not just changed). Use before committing.
+- `pnpm check:json` — any mode, emits NDJSON diagnostics on stdout. For external harnesses; schema in ADR 0002.
 - `pnpm coverage` — vitest with v8 coverage, writes `coverage/` per package.
 
 The check tool lives in `tools/check/`. If a run is slow or noisy, open that file; don't route around it.
@@ -46,7 +46,7 @@ Internal cross-references use `workspace:*`. Packages resolve each other via exp
 - Functional and procedural. **No `class`, no `this`, no `extends`, no `implements`, no `new` for user-defined types**. If you need grouping, use a module.
 - `snake_case` for variables and functions. `PascalCase` for types and type-like exports. `SCREAMING_SNAKE_CASE` for module-level constants.
 - One public entry per package: `src/index.ts`. Don't reach into siblings' internals.
-- Tests colocated: `foo.ts` pairs with `foo.test.ts`.
+- Tests live in `__tests__/` folders colocated next to the sources they cover: `foo.ts` is tested by `__tests__/foo.test.ts` in the same directory.
 - Validate external input with Zod at the boundary. Types inside the boundary are inferred from schemas, not declared separately.
 
 ### Result discipline (load-bearing)

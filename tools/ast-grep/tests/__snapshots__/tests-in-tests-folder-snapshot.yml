@@ -1,0 +1,12 @@
+id: tests-in-tests-folder
+snapshots:
+  ? |
+    import { test } from 'vitest'
+    test('placeholder', () => {})
+  : labels:
+    - source: |
+        import { test } from 'vitest'
+        test('placeholder', () => {})
+      style: primary
+      start: 0
+      end: 60

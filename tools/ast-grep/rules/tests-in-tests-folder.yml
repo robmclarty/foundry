@@ -1,0 +1,32 @@
+id: tests-in-tests-folder
+language: TypeScript
+severity: error
+message: "Move this test into a `__tests__/` subdirectory next to the code it covers: `<dir>/foo.ts` → `<dir>/__tests__/foo.test.ts`. See docs/conventions.md#tests-live-in-__tests__-folders."
+note: |
+  Every `*.test.ts` / `*.spec.ts` file must live inside a `__tests__/` directory
+  sibling to the file(s) it covers. This keeps `src/` listings free of test
+  noise and matches the `include` pattern used by vitest.
+
+  The rule works by matching every test file's top-level `program` node with
+  a `files:` glob of `**/*.test.ts` / `**/*.spec.ts` and an `ignores:` glob
+  that excludes `**/__tests__/**`. Any test file outside `__tests__/` fires
+  exactly one diagnostic per file.
+
+rule:
+  kind: program
+
+files:
+  - "apps/**/*.test.ts"
+  - "apps/**/*.spec.ts"
+  - "packages/**/*.test.ts"
+  - "packages/**/*.spec.ts"
+  - "examples/**/*.test.ts"
+  - "examples/**/*.spec.ts"
+  - "tools/**/*.test.ts"
+  - "tools/**/*.spec.ts"
+
+ignores:
+  - "**/__tests__/**"
+  - "**/*.d.ts"
+  - "**/dist/**"
+  - "**/node_modules/**"

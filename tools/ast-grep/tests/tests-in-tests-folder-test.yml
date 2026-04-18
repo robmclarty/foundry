@@ -1,0 +1,12 @@
+# The `tests-in-tests-folder` rule is enforced by ast-grep's `files:` /
+# `ignores:` globbing at scan time. It uses `kind: program`, which matches
+# every TypeScript module — so inline ast-grep test snippets can't
+# distinguish a "passing" file from a "failing" one. An integration test
+# under `tools/check/__tests__/` (`ast-grep scan` against a scratch tree)
+# would be the right shape; snapshot tests here are not.
+id: tests-in-tests-folder
+valid: []
+invalid:
+  - |
+    import { test } from 'vitest'
+    test('placeholder', () => {})

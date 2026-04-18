@@ -95,9 +95,23 @@ import { make_greeting } from '../../example-lib/src/index.ts'
 
 Default exports are an LLM search hazard — the import name doesn't have to match the export, so grep loses the trail. Enforced by `no-default-export` with framework exceptions in `ignores`.
 
-### Tests colocated
+### Tests live in `__tests__/` folders
 
-`foo.ts` and `foo.test.ts` live in the same directory. Tests in a sibling `__tests__/` folder are banned — the extra directory is pure friction with no payoff.
+Every `src/` (or nested) directory that contains testable code also contains a `__tests__/` subdirectory holding its `*.test.ts` files. The test file is named after the source: `foo.ts` → `__tests__/foo.test.ts` in the same directory.
+
+```text
+packages/foo/src/
+  index.ts
+  helper.ts
+  __tests__/
+    helper.test.ts
+  engine/
+    run.ts
+    __tests__/
+      run.test.ts
+```
+
+Why this and not plain colocation (`foo.ts` + `foo.test.ts` side-by-side): grouping tests under `__tests__/` keeps the source-file listing clean at a glance, makes `tsc --build` / `knip` entry-point globs simpler, and matches the vitest `include` pattern (`**/__tests__/**/*.{test,spec}.ts`). Enforced by `tests-in-tests-folder`.
 
 ### No console in packages
 
