@@ -23,12 +23,12 @@
     },
     {
       "id": "02-claude-code-harness",
-      "status": "reviewing",
+      "status": "complete",
       "checkpointTag": "ridgeline/checkpoint/alpha/02-claude-code-harness",
-      "completionTag": null,
+      "completionTag": "ridgeline/phase/alpha/02-claude-code-harness",
       "retries": 0,
-      "duration": null,
-      "completedAt": null,
+      "duration": 3112698,
+      "completedAt": "2026-04-18T05:49:10.297Z",
       "failedAt": null
     },
     {
