@@ -4,6 +4,11 @@ import type { StepError } from './errors.ts'
  * A tagged union carrying either a success value or a typed error. Failures
  * in Foundry are values, not thrown exceptions; every step and every
  * combinator produces a Result.
+ *
+ * @example
+ * const r: Result<number> = ok(42)
+ * if (r.ok) console.log(r.value)
+ * else console.error(r.error.kind)
  */
 export type Result<T> =
   | { readonly ok: true; readonly value: T }

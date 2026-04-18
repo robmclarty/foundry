@@ -8,6 +8,16 @@ import { step_id } from '../brands.ts'
 import { any_schema, type Schema } from '../schema/schema.ts'
 import { run } from '../engine/run.ts'
 
+/**
+ * Options for {@link map}. `over` produces the array to iterate; `body`
+ * runs once per element. Schemas default to permissive `any_schema`.
+ *
+ * @example
+ * const options: MapOptions<string[], string, string> = {
+ *   over: (xs) => xs,
+ *   body: step('up', async (s: string) => s.toUpperCase()),
+ * }
+ */
 export type MapOptions<I, A, O> = {
   readonly over: (input: I, ctx: Context) => readonly A[] | Promise<readonly A[]>
   readonly body: Step<A, O>

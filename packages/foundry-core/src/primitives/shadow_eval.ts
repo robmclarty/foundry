@@ -21,8 +21,29 @@ import { type Schema } from '../schema/schema.ts'
 import { composite_child_failed } from '../errors.ts'
 import { run } from '../engine/run.ts'
 
+/**
+ * Verdict the `judge` arm of a {@link shadow_eval} returns. `accept` lets
+ * the main arm's work stick; `reject` triggers a rollback to the
+ * pre-`shadow_eval` checkpoint with `reason` recorded as the failure
+ * message.
+ *
+ * @example
+ * const veto: ShadowEvalVerdict = { verdict: 'reject', reason: 'broken tests' }
+ */
 export type ShadowEvalVerdict = { readonly verdict: 'accept' } | { readonly verdict: 'reject'; readonly reason: string }
 
+/**
+ * Options for {@link shadow_eval}. Both `main` and `judge` must be
+ * composed from pure-filesystem primitives (or declare themselves as
+ * such); construction throws otherwise.
+ *
+ * @example
+ * const options: ShadowEvalOptions<string, string> = {
+ *   main: build_phase,
+ *   judge: verdict_agent,
+ *   checkpoint_id: 'before_build',
+ * }
+ */
 export type ShadowEvalOptions<I, O> = {
   readonly main: Step<I, O>
   readonly judge: Step<I, ShadowEvalVerdict>

@@ -28,4 +28,13 @@ export const normalize_descriptor = (desc: StepDescriptor): StepDescriptor => {
   return out as unknown as StepDescriptor
 }
 
+/**
+ * The canonical descriptor key order. Exposed so tests can assert the
+ * on-disk ordering without hard-coding the tuple elsewhere.
+ *
+ * @example
+ * expect(STABLE_DESCRIPTOR_KEYS).toEqual([
+ *   'id', 'kind', 'input_schema', 'output_schema', 'config', 'children',
+ * ])
+ */
 export const STABLE_DESCRIPTOR_KEYS: readonly string[] = STABLE_KEYS

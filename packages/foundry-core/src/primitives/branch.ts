@@ -10,12 +10,33 @@ import { any_schema, type Schema } from '../schema/schema.ts'
 import { composite_child_failed, user_aborted } from '../errors.ts'
 import { run } from '../engine/run.ts'
 
+/**
+ * One arm of a {@link branch}. `when` is the predicate; `body` runs when
+ * the predicate returns true and no earlier arm matched.
+ *
+ * @example
+ * const arm: BranchArm<number, string> = {
+ *   id: 'small',
+ *   when: (n) => n < 10,
+ *   body: step('small_body', async (n) => `small ${n}`),
+ * }
+ */
 export type BranchArm<I, O> = {
   readonly id: string
   readonly when: (input: I, ctx: Context) => boolean | Promise<boolean>
   readonly body: Step<I, O>
 }
 
+/**
+ * Optional schema overrides for {@link branch}. By default the branch
+ * inherits its schemas from the first arm / fallback.
+ *
+ * @example
+ * const options: BranchOptions<number, string> = {
+ *   input_schema: infer_schema('branch.in', z.number()),
+ *   output_schema: infer_schema('branch.out', z.string()),
+ * }
+ */
 export type BranchOptions<I, O> = {
   readonly input_schema?: Schema<I>
   readonly output_schema?: Schema<O>

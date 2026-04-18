@@ -11,14 +11,41 @@ import { any_schema, type Schema } from '../schema/schema.ts'
 import { composite_child_failed } from '../errors.ts'
 import { run } from '../engine/run.ts'
 
+/**
+ * Verdict returned by a {@link with_feedback} evaluator. The
+ * tagged-union shape is deliberate: `feedback` is only allowed on
+ * failure, so a passing verdict cannot accidentally carry stale
+ * feedback forward.
+ *
+ * @example
+ * const good: Verdict = { verdict: 'pass' }
+ * const bad: Verdict = { verdict: 'fail', feedback: 'too terse' }
+ */
 export type Verdict = { readonly verdict: 'pass' } | { readonly verdict: 'fail'; readonly feedback: string }
 
 /**
  * The input shape the worker sees. A worker receives the caller's input
- * alongside any feedback produced by the previous evaluator pass.
+ * alongside any feedback produced by the previous evaluator pass (null on
+ * the first pass).
+ *
+ * @example
+ * const wi: FeedbackInput<string> = {
+ *   input: 'draft please',
+ *   feedback: 'tighten the intro',
+ * }
  */
 export type FeedbackInput<I> = { readonly input: I; readonly feedback: string | null }
 
+/**
+ * Options for {@link with_feedback}.
+ *
+ * @example
+ * const options: WithFeedbackOptions<string, string> = {
+ *   worker: draft_agent,
+ *   evaluator: critic_agent,
+ *   max_retries: 3,
+ * }
+ */
 export type WithFeedbackOptions<I, O> = {
   readonly worker: Step<FeedbackInput<I>, O>
   readonly evaluator: Step<{ readonly input: I; readonly output: O }, Verdict>

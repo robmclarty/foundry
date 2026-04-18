@@ -24,6 +24,17 @@ const NOOP_EMIT = (_e: EngineEvent): void => {
   // default no-op emitter
 }
 
+/**
+ * Construct a {@link Logger}. The optional `write` callback receives a
+ * {@link LogEntry} per `log` call; by default entries are discarded, which
+ * is the right behaviour for unit tests that don't care about logs.
+ *
+ * @example
+ * const entries: LogEntry[] = []
+ * const log = make_logger('root', (e) => entries.push(e))
+ * log.log('info', 'workflow started')
+ * log.child('plan').log('debug', 'planning', { items: 3 })
+ */
 export const make_logger = (id: string, write?: (entry: LogEntry) => void): Logger => {
   const impl: Logger = {
     id,
@@ -35,6 +46,19 @@ export const make_logger = (id: string, write?: (entry: LogEntry) => void): Logg
   return impl
 }
 
+/**
+ * One log record produced by a {@link Logger}. Consumers receive these via
+ * the `write` callback they hand to {@link make_logger}.
+ *
+ * @example
+ * const entry: LogEntry = {
+ *   level: 'warn',
+ *   message: 'retrying',
+ *   logger_id: 'root.plan',
+ *   extras: { attempt: 2 },
+ *   ts: Date.now(),
+ * }
+ */
 export type LogEntry = {
   readonly level: LogLevel
   readonly message: string
@@ -107,6 +131,11 @@ export const make_budget = (limit: BudgetLimit = {}): Budget => {
  * out. The real engine replaces this with a subprocess-backed
  * implementation (future work). For now the mock covers unit tests and
  * the `checkpoint` primitive's round-trip.
+ *
+ * @example
+ * const git = make_memory_git()
+ * await git.tag('after_plan', 'checkpoint')
+ * expect(git.tags.map((t) => t.id)).toContain('after_plan')
  */
 export const make_memory_git = (): GitInterface & {
   readonly tags: ReadonlyArray<{ readonly id: string; readonly message: string | undefined }>
@@ -148,8 +177,16 @@ export const make_memory_git = (): GitInterface & {
   })
 }
 
-/** Options accepted by `make_context`. All fields are optional; sane
- *  defaults apply. */
+/**
+ * Options accepted by {@link make_context}. All fields are optional; sane
+ * defaults apply.
+ *
+ * @example
+ * const options: MakeContextOptions = {
+ *   harnesses: [make_mock_harness({ responses: [] })],
+ *   extensions: { request_id: 'abc123' },
+ * }
+ */
 export type MakeContextOptions = {
   readonly logger?: Logger
   readonly budget?: Budget
@@ -215,6 +252,11 @@ export const make_context = (options: MakeContextOptions = {}): Context => {
  *   - a logger whose id is prefixed with the child's step id
  *   - an AbortSignal linked to the parent's (parent abort triggers child)
  *   - a fresh extensions object so child writes do not leak upward
+ *
+ * @example
+ * const parent = make_context()
+ * const child = scope_child(parent, { id: step_id('plan') })
+ * child.extensions.notes = 'isolated from parent'
  */
 export const scope_child = (parent: Context, child_step: Pick<Step<unknown, unknown>, 'id'>): Context => {
   const child_abort = new AbortController()
@@ -232,6 +274,11 @@ export const scope_child = (parent: Context, child_step: Pick<Step<unknown, unkn
 
 /**
  * Re-export brand constructors for the engine module so internal wiring
- * does not need to know where the brand helpers live.
+ * does not need to know where the brand helpers live. Both functions are
+ * documented alongside their primary declarations in `brands.ts`.
+ *
+ * @example
+ * const h = harness_name('mock')
+ * const p = provider_name('anthropic')
  */
 export { harness_name, provider_name }

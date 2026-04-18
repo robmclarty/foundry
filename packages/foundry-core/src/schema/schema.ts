@@ -9,6 +9,11 @@ import { schema_violation, type StepErrorPhase } from '../errors.ts'
  * output through a Schema; the `name` is what shows up in SchemaViolation
  * errors, and `to_json_schema` produces the descriptor form used by
  * {@link describe}.
+ *
+ * @example
+ * import { z } from 'zod'
+ * const user: Schema<{ id: string }> = infer_schema('user', z.object({ id: z.string() }))
+ * const r = user.parse({ id: 'abc' })
  */
 export type Schema<T> = {
   readonly name: string
@@ -81,6 +86,12 @@ export const validate_input = <T>(
 /**
  * Same as {@link validate_input} but tags failures with the
  * `output_validation` phase. Used by the engine on step return values.
+ *
+ * @example
+ * const r = validate_output(user_schema, step_output, 'load_user')
+ * if (!r.ok && r.error.kind === 'schema_violation') {
+ *   // the step returned something its output schema rejected
+ * }
  */
 export const validate_output = <T>(
   schema: Schema<T>,

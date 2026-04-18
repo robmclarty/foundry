@@ -10,6 +10,17 @@ import type { Schema } from '../schema/schema.ts'
 import { composite_child_failed } from '../errors.ts'
 import { run } from '../engine/run.ts'
 
+/**
+ * Options for {@link loop}. `max_iterations` is a hard cap; exceeding it
+ * produces a typed error rather than running forever.
+ *
+ * @example
+ * const options: LoopOptions<string> = {
+ *   cond: async (text) => text.length < 200,
+ *   body: step('pad', async (s) => `${s} and more`),
+ *   max_iterations: 10,
+ * }
+ */
 export type LoopOptions<I> = {
   readonly cond: (input: I, iteration: number, ctx: Context) => boolean | Promise<boolean>
   readonly body: Step<I, I>

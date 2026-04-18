@@ -10,6 +10,17 @@ import { step_id } from '../brands.ts'
 import { any_schema, type Schema } from '../schema/schema.ts'
 import { run } from '../engine/run.ts'
 
+/**
+ * Shape returned by a {@link parallel} composite. Keys are child ids;
+ * each value is the child's Result so callers can inspect per-child
+ * success or failure without losing sibling outputs.
+ *
+ * @example
+ * const out: ParallelOutput = {
+ *   a: { ok: true, value: 1 },
+ *   b: { ok: false, error: { kind: 'timeout', step_id: 'b', phase: 'run', timeout_ms: 1000 } },
+ * }
+ */
 export type ParallelOutput = Readonly<Record<string, Result<unknown>>>
 
 /**

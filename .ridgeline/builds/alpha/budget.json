@@ -59,7 +59,31 @@
       "cacheCreationInputTokens": 466071,
       "durationMs": 2298120,
       "timestamp": "2026-04-18T04:25:41.464Z"
+    },
+    {
+      "phase": "01-runnable-core",
+      "role": "reviewer",
+      "attempt": 0,
+      "costUsd": 4.24205375,
+      "inputTokens": 41,
+      "outputTokens": 25576,
+      "cacheReadInputTokens": 5126702,
+      "cacheCreationInputTokens": 153115,
+      "durationMs": 438280,
+      "timestamp": "2026-04-18T04:32:59.907Z"
+    },
+    {
+      "phase": "01-runnable-core",
+      "role": "builder",
+      "attempt": 1,
+      "costUsd": 9.610691,
+      "inputTokens": 143,
+      "outputTokens": 59290,
+      "cacheReadInputTokens": 12492018,
+      "cacheCreationInputTokens": 250883,
+      "durationMs": 915099,
+      "timestamp": "2026-04-18T04:48:15.012Z"
     }
   ],
-  "totalCostUsd": 26.38446974999999
+  "totalCostUsd": 40.23721449999999
 }

@@ -9,8 +9,31 @@ import { step_id, type StepId } from '../brands.ts'
 import { any_schema, type Schema } from '../schema/schema.ts'
 import type { Context } from '../types.ts'
 
+/**
+ * Body of a leaf `step`. Returns either a raw value (wrapped into `ok`) or
+ * a `Result`; exceptions the body throws are caught and converted into a
+ * typed `provider_error`.
+ *
+ * @example
+ * const fn: StepFn<string, number> = async (raw) => {
+ *   const n = Number(raw)
+ *   return Number.isFinite(n) ? n : err({ kind: 'schema_violation', ... })
+ * }
+ */
 export type StepFn<I, O> = (input: I, ctx: Context) => Promise<O | Result<O>>
 
+/**
+ * Optional configuration for {@link step}. `input_schema`/`output_schema`
+ * default to permissive `any_schema` wrappers; `pure_filesystem` is the
+ * opt-in flag that lets the step nest inside `shadow_eval`.
+ *
+ * @example
+ * const options: StepOptions<string, string> = {
+ *   input_schema: infer_schema('in', z.string()),
+ *   output_schema: infer_schema('out', z.string()),
+ *   pure_filesystem: true,
+ * }
+ */
 export type StepOptions<I, O> = {
   readonly input_schema?: Schema<I>
   readonly output_schema?: Schema<O>

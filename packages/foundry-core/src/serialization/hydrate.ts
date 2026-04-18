@@ -22,12 +22,31 @@ import { checkpoint } from '../primitives/checkpoint.ts'
 import { passthrough } from '../primitives/passthrough.ts'
 import { shadow_eval } from '../primitives/shadow_eval.ts'
 
-/** Factory entry in the registry. */
+/**
+ * A factory entry in the {@link HydrationRegistry}. Takes a descriptor and
+ * the full registry (so it can recurse into children) and returns the
+ * hydrated Step as a Result.
+ *
+ * @example
+ * const custom: HydrationFactory = (desc, _reg) =>
+ *   ok(my_primitive(desc.id) as Step<unknown, unknown>)
+ */
 export type HydrationFactory = (
   desc: StepDescriptor,
   registry: HydrationRegistry
 ) => Result<Step<unknown, unknown>>
 
+/**
+ * Lookup tables consumed by {@link hydrate}. `factories` maps a
+ * `config.primitive` (or the `kind`) to a constructor; `script_impls`
+ * provides the concrete bodies for leaf `script` descriptors because the
+ * body is user code that cannot be serialized.
+ *
+ * @example
+ * const registry: HydrationRegistry = default_hydration_registry({
+ *   script_impls: { uppercase: async (s) => String(s).toUpperCase() },
+ * })
+ */
 export type HydrationRegistry = {
   readonly factories: Readonly<Record<string, HydrationFactory>>
   readonly script_impls: Readonly<

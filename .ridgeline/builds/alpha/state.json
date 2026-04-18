@@ -13,7 +13,7 @@
   "phases": [
     {
       "id": "01-runnable-core",
-      "status": "pending",
+      "status": "reviewing",
       "checkpointTag": "ridgeline/checkpoint/alpha/01-runnable-core",
       "completionTag": null,
       "retries": 0,

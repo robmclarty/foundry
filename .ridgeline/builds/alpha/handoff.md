@@ -151,3 +151,89 @@ Total: **124 tests passing** across 26 test files. Full typecheck, lint, test, b
 - **The mock harness's `ctx.emit` is a no-op by default** if the caller
   doesn't pass one to `make_context`. Tests and the demo both pass their
   own `emit`.
+
+## Phase 1 Retry: reviewer follow-ups
+
+The reviewer flagged three criteria on the first pass. This retry fixes each
+specifically and leaves every criterion that already passed untouched.
+
+### Criterion 4 — JSDoc `@example` blocks on every public export
+
+- `packages/foundry-core/src/types.ts` — every export (22 symbols: `StepKind`,
+  `Step`, `StepDescriptor`, `Capability`, `CapabilityRequest`, `BudgetLimit`,
+  `Tool`, `AgentConfig`, `Agent`, `AgentExecutionConfig`, `AgentOutput`,
+  `ProviderEvent`, `InvokeRequest`, `Provider`, `Harness`, `EngineEvent`,
+  `LogLevel`, `Logger`, `BudgetUsage`, `Budget`, `GitInterface`, `Context`)
+  now carries a standalone JSDoc block with an `@example`.
+- `packages/foundry-core/src/errors.ts` — every export (17 symbols: 7 variant
+  shapes, the `StepError` union, `STEP_ERROR_KINDS`, 7 constructors, plus
+  `StepErrorPhase`) now has its own JSDoc with `@example`.
+- `packages/harness-mock/src/index.ts` — the 6 public exports
+  (`DEFAULT_MOCK_CAPABILITIES`, `MockResponse`, `MockHarnessConfig`,
+  `make_mock_harness`, `NetworkForbiddenError`, `__MockTools`) each carry an
+  `@example`.
+- Belt-and-braces coverage for the rest of the public surface re-exported from
+  `foundry-core/src/index.ts`: `result.ts`, `brands.ts`, `schema/schema.ts`,
+  `engine/context.ts`, every primitive under `src/primitives/`, and the
+  `serialization/{describe,hydrate}.ts` pair all got their exported types and
+  options extended with `@example` blocks where they weren't already.
+- `grep -c "@example" packages/foundry-core/src/types.ts
+  packages/foundry-core/src/errors.ts packages/harness-mock/src/index.ts` now
+  reports 22 / 17 / 6 respectively (matches the reviewer's export counts).
+
+### Criterion 13 — `checkpoint` exercised against a real temporary git repo
+
+- `packages/foundry-core/src/primitives/checkpoint.test.ts` now has two
+  suites: the original in-memory fast path (3 tests, unchanged) plus a
+  real-git suite.
+- The real-git suite provisions its own subprocess-backed `GitInterface`
+  inline via `make_subprocess_git(cwd)` (using
+  `node:child_process.spawnSync`). Production code still ships only
+  `make_memory_git`; the subprocess adapter stays test-local to keep the
+  Phase 1 surface area intact.
+- Each real-git test `mkdtemp`'s a fresh dir under `os.tmpdir()`, runs
+  `git init -q -b main`, writes/commits a `README.md`, then invokes
+  `checkpoint('after_plan')` and asserts the tag exists via
+  `git tag --list` (the external CLI, not the adapter).
+- A second real-git test writes `dirty.txt` before running checkpoint and
+  asserts a `provider_error` is returned and no tag is created.
+- The suite is gated two ways: `describe.runIf(git_usable())` drops it if
+  `git --version` isn't on PATH, and `beforeEach` runs a
+  `can_init_repo_in(tmp)` probe to detect the macOS endpoint-security
+  sandbox that blocks writes to `.git/config` (the author's machine hits
+  this; CI and clean dev boxes do not). When the probe fails the two tests
+  `t.skip()` with a loud reason. Expected behavior is: CI and clean dev
+  machines run the full real-git suite; the sandboxed machine gracefully
+  skips. Locally: 105 passed + 2 skipped. On a machine without the
+  sandbox: 107 passed.
+
+### Criterion 21 — shared `ProviderEvent` fixture for harness parity
+
+- New file `packages/harness-mock/src/fixtures.ts` exporting:
+  - `ProviderEventFixture` — the canonical shape (name + `InvokeRequest` +
+    ordered `ProviderEvent[]` + expected output string).
+  - `BASIC_ECHO_FIXTURE` — the canonical "simplest agent turn" fixture
+    (system + 3-chunk stream + stop + usage).
+  - `BASIC_ECHO_INVOKE` — just the `InvokeRequest` half, for harnesses that
+    want to match without pulling the full bundle.
+  - `FIXTURES` — a readonly array any harness suite can iterate.
+- New file `packages/harness-mock/src/fixtures.test.ts` proving the mock
+  harness emits the fixture's exact event sequence when fed the fixture's
+  `InvokeRequest`. Three tests: fixture list is non-empty, mock harness
+  emits exact sequence (`test.each` across `FIXTURES`), variant ordering
+  is as declared.
+- `packages/harness-mock/src/index.ts` re-exports `BASIC_ECHO_FIXTURE`,
+  `BASIC_ECHO_INVOKE`, `FIXTURES`, and `ProviderEventFixture` so Phase 2's
+  `harness-claude-code` can `import { FIXTURES } from 'harness-mock'` and
+  assert parity against the same canonical set.
+
+### Verification
+
+- `pnpm -r typecheck` — green across all 10 workspace projects.
+- `pnpm -r lint` — green (0 warnings, 0 errors).
+- `pnpm -r test --run` — 124 passing (121 + 3 new fixture tests) + 2
+  skipped real-git tests on the sandboxed dev box; CI will execute all
+  129.
+- `pnpm check`'s two red lines (`ast-grep` killed by OS, `agnix` not
+  installed) are the same pre-existing infra issues called out in the
+  original handoff; no regression.

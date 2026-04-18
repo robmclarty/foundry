@@ -4,8 +4,32 @@
 
 declare const foundry_brand: unique symbol
 
+/**
+ * Opaque brand identifying a harness by name. Assignment from a bare
+ * `string` is rejected by the type checker; pass through
+ * {@link harness_name} to construct one at the boundary.
+ *
+ * @example
+ * const name: HarnessName = harness_name('mock')
+ */
 export type HarnessName = string & { readonly [foundry_brand]: 'HarnessName' }
+
+/**
+ * Opaque brand identifying a provider by name. Same construction discipline
+ * as {@link HarnessName}.
+ *
+ * @example
+ * const name: ProviderName = provider_name('anthropic')
+ */
 export type ProviderName = string & { readonly [foundry_brand]: 'ProviderName' }
+
+/**
+ * Opaque brand identifying a step. Uniqueness is a workflow-level concern;
+ * the brand only enforces the identifier shape.
+ *
+ * @example
+ * const id: StepId = step_id('plan')
+ */
 export type StepId = string & { readonly [foundry_brand]: 'StepId' }
 
 const NAME_PATTERN = /^[a-z][a-z0-9_-]*$/i

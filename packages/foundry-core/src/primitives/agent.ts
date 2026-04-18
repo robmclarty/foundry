@@ -12,6 +12,18 @@ import { any_schema, type Schema } from '../schema/schema.ts'
 import type { BudgetLimit, CapabilityRequest, Tool } from '../types.ts'
 import { harness_unavailable } from '../errors.ts'
 
+/**
+ * Declarative configuration passed to {@link agent}. Only `id`, `harness`,
+ * `model`, and `system` are required; the rest default sensibly.
+ *
+ * @example
+ * const cfg: AgentFactoryConfig<string, string> = {
+ *   id: 'summarize',
+ *   harness: harness_name('mock'),
+ *   model: 'mock-small',
+ *   system: 'Summarize the input.',
+ * }
+ */
 export type AgentFactoryConfig<I, O> = {
   readonly id: string
   readonly harness: HarnessName
