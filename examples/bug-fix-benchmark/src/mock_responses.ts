@@ -124,10 +124,14 @@ const CANNED_FIXES: Readonly<Record<FixtureName, string>> = {
 const matches_tag = (tag: string, name: FixtureName) =>
   (v: unknown): boolean => typeof v === 'string' && v.startsWith(`${tag}[${name}]`)
 
+const CANNED_CRITIQUE_ACCEPT = 'VERDICT: ACCEPT\nREASONS:\n- mock critic: accepting canned fix\n'
+
 /**
  * Build mock responses that return the canned correct fix for every
  * (tag, fixture) combination used by the three configs. One response per
- * `(PROPOSE|REFINE|SYNTH, fixture)` pair.
+ * `(PROPOSE|REFINE|SYNTH, fixture)` pair, plus a `CRITIQUE` response that
+ * always accepts (so the mock smoke test exercises plumbing without the
+ * critic blocking convergence).
  *
  * @example
  * const h = make_mock_harness({ responses: build_mock_responses() })
@@ -146,6 +150,14 @@ export const build_mock_responses = (): readonly MockResponse[] => {
         ],
       })
     }
+    out.push({
+      match: matches_tag('CRITIQUE', fixture_name),
+      output: () => CANNED_CRITIQUE_ACCEPT,
+      events: [
+        { type: 'message_stop', reason: 'end_turn' },
+        { type: 'usage', tokens: 32 },
+      ],
+    })
   }
   return out
 }
